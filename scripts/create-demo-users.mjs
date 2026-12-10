@@ -34,7 +34,7 @@ console.log("✓ sample data loaded");
 const customer = createClient(url, anon, { auth: { persistSession: false } });
 const { error: loginErr } = await customer.auth.signInWithPassword({ email: users[0].email, password });
 if (loginErr) throw loginErr;
-const { data: size } = await customer.from("product_sizes").select("id, price, product_id, products!inner(stock)").gte("products.stock", 10).limit(1).single();
+const { data: size } = await customer.from("product_sizes").select("id, price, product_id, products!inner(stock)").eq("units", 1).gte("products.stock", 10).limit(1).single();
 const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 const { data: orderId, error: orderErr } = await customer.rpc("place_order", {
   p_items: [{ size_id: size.id, qty: 3, cake_text: "test", price: 1 }],
@@ -50,6 +50,16 @@ const { error: tooMany } = await customer.rpc("place_order", {
   p_method: "cod", p_date: tomorrow, p_slot: "16:00-19:00", p_address: "Test St", p_phone: "0100", p_notes: null,
 });
 assert.match(tooMany?.message ?? "", /Not enough stock/, "ordering more than the stock must fail");
+
+// A pack uses its pieces from stock: 2 x Box of 6 = 12 pieces.
+const { data: pack } = await customer.from("product_sizes").select("id, product_id, products!inner(stock)").eq("units", 6).limit(1).single();
+const { error: packErr } = await customer.rpc("place_order", {
+  p_items: [{ size_id: pack.id, qty: 2 }],
+  p_method: "cod", p_date: tomorrow, p_slot: "16:00-19:00", p_address: "Test St", p_phone: "0100", p_notes: null,
+});
+assert.ifError(packErr);
+const { data: packAfter } = await customer.from("products").select("stock").eq("id", pack.product_id).single();
+assert.equal(packAfter.stock, pack.products.stock - 12, "a pack must use its pieces from stock");
 const { error: tamper } = await customer.from("orders").update({ total: 1 }).eq("id", orderId);
 assert.ok(tamper, "customer must not be able to edit order totals");
 const { data: mails } = await customer.from("outbox").select("subject").eq("order_id", orderId);

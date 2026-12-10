@@ -13,6 +13,7 @@ export type CartItem = {
   size_en: string;
   size_ar: string;
   price: number; // display only; the database recomputes the real price
+  units?: number; // pieces per item (packs); missing in carts saved before packs existed
   image_url: string | null;
 };
 

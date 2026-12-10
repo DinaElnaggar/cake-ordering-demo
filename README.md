@@ -57,7 +57,7 @@ All use `DEMO_PASSWORD`. Visitors can also register their own account.
 5. Owner: open the order → **Confirmed** → **Sent for preparation** → **Print warehouse sheet** (Save as PDF).
 6. Customer window: **My orders** shows the new status; **Email outbox** shows the confirmation, admin alert and status emails.
 7. Place a second order with **Card** → DemoPay → show **declined card**, then pay successfully.
-8. Owner: **Products** → edit a price and stock, hide a cake, upload a photo; **Admins** → add an order-staff member.
+8. Owner: **Products** → edit a price and stock, add a pack option (e.g. Box of 8 = 8 pieces), hide a cake, upload a photo; **Admins** → add an order-staff member.
 9. Log in as **Order staff** → Products is not available: role-based access.
 10. Before sending the link to the client: Owner → **Reset demo data**.
 

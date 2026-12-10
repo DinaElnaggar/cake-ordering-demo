@@ -57,6 +57,7 @@ create table product_sizes (
   label_en text not null,
   label_ar text not null,
   price numeric(10, 2) not null check (price >= 0),
+  units int not null default 1 check (units between 1 and 500), -- pieces in this option: 1 = single, 12 = pack of 12
   sort int not null default 0
 );
 
@@ -86,6 +87,7 @@ create table order_items (
   size_ar text not null,
   unit_price numeric(10, 2) not null,
   qty int not null check (qty between 1 and 20),
+  units int not null default 1, -- pieces per item, copied from the option so cancelling restocks correctly
   cake_text text
 );
 
@@ -207,16 +209,17 @@ begin
     if v_qty is null or v_qty < 1 or v_qty > 20 then raise exception 'Invalid quantity'; end if;
 
     -- Price always comes from the database, never from the browser.
-    select ps.price, ps.label_en, ps.label_ar, p.id as pid, p.name_en, p.name_ar, p.stock into s
+    select ps.price, ps.label_en, ps.label_ar, ps.units, p.id as pid, p.name_en, p.name_ar, p.stock into s
     from product_sizes ps join products p on p.id = ps.product_id
     where ps.id = (v_item ->> 'size_id')::int and not p.is_hidden;
     if not found then raise exception 'A cake in your cart is no longer available'; end if;
     -- Row-locking update, so two buyers can't take the last cake at the same time.
-    update products set stock = stock - v_qty where id = s.pid and stock >= v_qty;
-    if not found then raise exception 'Not enough stock for % (only % left)', s.name_en, s.stock; end if;
+    -- Stock counts pieces: a pack of 12 uses 12.
+    update products set stock = stock - v_qty * s.units where id = s.pid and stock >= v_qty * s.units;
+    if not found then raise exception 'Not enough stock for % (only % pieces left)', s.name_en, s.stock; end if;
 
-    insert into order_items (order_id, product_id, name_en, name_ar, size_en, size_ar, unit_price, qty, cake_text)
-    values (v_order.id, s.pid, s.name_en, s.name_ar, s.label_en, s.label_ar, s.price, v_qty,
+    insert into order_items (order_id, product_id, name_en, name_ar, size_en, size_ar, unit_price, qty, units, cake_text)
+    values (v_order.id, s.pid, s.name_en, s.name_ar, s.label_en, s.label_ar, s.price, v_qty, s.units,
             left(nullif(trim(v_item ->> 'cake_text'), ''), 60));
     v_total := v_total + s.price * v_qty;
     v_lines := v_lines || format(E'- %s x %s (%s) = %s EGP\n', v_qty, s.name_en, s.label_en, s.price * v_qty);
@@ -263,7 +266,7 @@ begin
   end if;
   if new.status = 'cancelled' and old.status <> 'cancelled' then
     update products p set stock = p.stock + x.q
-    from (select product_id, sum(qty) q from order_items where order_id = new.id and product_id is not null group by product_id) x
+    from (select product_id, sum(qty * units) q from order_items where order_id = new.id and product_id is not null group by product_id) x
     where p.id = x.product_id;
   end if;
   if v_email is null then return new; end if;
@@ -327,24 +330,26 @@ begin
     (c4, 'Strawberry Trifle Cups', 'أكواب ترايفل الفراولة', 'Cream, sponge and fresh strawberries in individual cups.', 'كريمة وكيك وفراولة طازجة في أكواب فردية.', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900', 25),
     (c1, 'Pink Drip Funfetti Cake', 'كيكة الفانفتي الوردية', 'Sprinkle-filled vanilla layers with a pink drip and fresh berries.', 'طبقات فانيليا بالحلوى الملونة مع صوص وردي وتوت طازج.', 'https://images.unsplash.com/photo-1621303837174-89787a7d4729?w=900', 25),
     (c3, 'Berry Cream Cake', 'كيكة الكريمة بالتوت', 'White cream cake crowned with strawberries and blueberries.', 'كيكة كريمة بيضاء مزينة بالفراولة والتوت الأزرق.', 'https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=900', 0),
-    (c4, 'Cupcake Box', 'علبة كب كيك', 'Assorted cupcakes with buttercream swirls.', 'تشكيلة كب كيك مع كريمة الزبدة.', 'https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7?w=900', 25),
+    (c4, 'Cupcakes', 'كب كيك', 'Assorted cupcakes with buttercream swirls. Buy one or a box.', 'تشكيلة كب كيك مع كريمة الزبدة. اشترِ قطعة أو علبة.', 'https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7?w=900', 25),
     (c2, 'Black Forest Cake', 'كيكة بلاك فورست', 'Chocolate layers with cream and cherries.', 'طبقات شوكولاتة مع كريمة وكرز.', 'https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=900', 25)
     returning id, category_id
   )
-  insert into product_sizes (product_id, label_en, label_ar, price, sort)
-  select p.id, s.label_en, s.label_ar, s.price + case when p.category_id = c2 then 50 else 0 end, s.sort
+  insert into product_sizes (product_id, label_en, label_ar, price, units, sort)
+  select p.id, s.label_en, s.label_ar, s.price + case when p.category_id = c2 then 50 else 0 end, 1, s.sort
   from p cross join lateral (values
     ('Small (6 people)', 'صغير (6 أشخاص)', 450::numeric, 1),
     ('Medium (12 people)', 'وسط (12 شخص)', 750::numeric, 2),
     ('Large (20 people)', 'كبير (20 شخص)', 1100::numeric, 3)) s(label_en, label_ar, price, sort)
   where p.category_id <> c4
   union all
-  select p.id, s.label_en, s.label_ar, s.price, s.sort
+  select p.id, s.label_en, s.label_ar, s.price, s.units, s.sort
   from p cross join lateral (values
-    ('Box of 6', 'علبة 6 قطع', 240::numeric, 1),
-    ('Box of 12', 'علبة 12 قطعة', 450::numeric, 2)) s(label_en, label_ar, price, sort)
+    ('Single piece', 'قطعة واحدة', 45::numeric, 1, 1),
+    ('Box of 6', 'علبة 6 قطع', 240::numeric, 6, 2),
+    ('Box of 12', 'علبة 12 قطعة', 450::numeric, 12, 3)) s(label_en, label_ar, price, units, sort)
   where p.category_id = c4;
 
+  update products set stock = 60 where category_id = c4; -- treats: stock counts single pieces
   update products set stock = 3 where name_en = 'Black Forest Cake'; -- shows the "only 3 left" label
 
   -- A few existing orders for the demo customer so the dashboard is not empty.
@@ -363,12 +368,12 @@ begin
     insert into orders (user_id, status, payment_method, payment_status, delivery_date, time_slot, address, phone, notes, total, created_at)
     values (v_cust, 'preparing', 'cod', 'unpaid', current_date + 1, '13:00-16:00', '12 El Nozha St, Apt 4, Cairo', '01000000000', 'Please call before arriving', 1040, now() - interval '1 day')
     returning id into o;
-    insert into order_items (order_id, product_id, name_en, name_ar, size_en, size_ar, unit_price, qty, cake_text)
-    select o, p.id, p.name_en, p.name_ar, 'Medium (12 people)', 'وسط (12 شخص)', 800, 1, null
+    insert into order_items (order_id, product_id, name_en, name_ar, size_en, size_ar, unit_price, qty, units, cake_text)
+    select o, p.id, p.name_en, p.name_ar, 'Medium (12 people)', 'وسط (12 شخص)', 800, 1, 1, null
     from products p where p.name_en = 'Chocolate Fudge Cake'
     union all
-    select o, p.id, p.name_en, p.name_ar, 'Box of 6', 'علبة 6 قطع', 240, 1, null
-    from products p where p.name_en = 'Cupcake Box';
+    select o, p.id, p.name_en, p.name_ar, 'Box of 6', 'علبة 6 قطع', 240, 1, 6, null
+    from products p where p.name_en = 'Cupcakes';
   end if;
 end $$;
 
