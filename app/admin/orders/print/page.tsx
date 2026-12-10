@@ -39,7 +39,7 @@ export default async function PrintSheet({ searchParams }: PageProps<"/admin/ord
             </div>
           </div>
           <table className="w-full border-collapse">
-            <thead><tr className="border-b border-stone-400 text-start"><th className="py-1 text-start">Qty</th><th className="py-1 text-start">Item</th><th className="py-1 text-start">Size</th><th className="py-1 text-start">Text on cake</th><th className="py-1 text-start">✓</th></tr></thead>
+            <thead><tr className="border-b border-stone-400 text-start"><th className="py-1 text-start">Qty</th><th className="py-1 text-start">Item</th><th className="py-1 text-start">Size</th><th className="py-1 text-start">Note</th><th className="py-1 text-start">✓</th></tr></thead>
             <tbody>
               {o.order_items.map((i: Record<string, string | number>) => (
                 <tr key={i.id} className="border-b border-stone-200">
