@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sweet Layers: cake ordering demo
 
-## Getting Started
+Live demo for the "Cake Ordering Website" technical offer: customer website plus admin dashboard.
+Next.js on Vercel, Supabase for login, database, photos and live updates.
 
-First, run the development server:
+What is simulated in the demo (real in the delivered product):
+- **Card payment**: the "DemoPay" page stands in for Paymob's hosted payment page.
+- **Emails**: saved to an **Email outbox** page instead of being sent.
+- **Demo strip** (dark bar at the top): one-click logins, outbox link, language switch.
 
+## Setup (one time, ~15 minutes)
+
+### 1. Supabase
+1. Create a new project at supabase.com (free tier, region close to Egypt, e.g. Frankfurt).
+2. **SQL Editor** → paste all of [supabase/schema.sql](supabase/schema.sql) → Run. This creates the tables and loads the sample cakes.
+3. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email". Visitors can then register and order right away.
+4. **Project Settings → API**: copy the Project URL, the anon (publishable) key and the service_role (secret) key.
+
+### 2. Local
+```bash
+cp .env.example .env.local
+```
+Fill in `.env.local` with the three values and choose a `DEMO_PASSWORD`. Then:
+```bash
+npm install
+```
+```bash
+node --env-file=.env.local scripts/create-demo-users.mjs
+```
+This creates the three demo accounts, loads sample orders and runs a self-check. Then:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Open http://localhost:3000.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Vercel
+1. Push this folder to a GitHub repository, then **Add New → Project** in Vercel and import it.
+2. Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DEMO_PASSWORD`.
+   **Do not** add `SUPABASE_SERVICE_ROLE_KEY` to Vercel; only the local script uses it.
+3. Deploy.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo accounts
+| Button in demo strip | Email | Can do |
+|---|---|---|
+| Customer | customer@sweetlayers.demo | Shop, orders, account |
+| Owner (admin) | owner@sweetlayers.demo | Everything, incl. products, roles, reset |
+| Order staff | staff@sweetlayers.demo | Orders and customers only |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All use `DEMO_PASSWORD`. Visitors can also register their own account.
 
-## Learn More
+## 5-minute meeting script
+1. **Shop** (Customer): browse categories, switch to **العربية** to show the right-to-left layout, switch back.
+2. Open a cake → choose **size** (price changes) → type **text on cake** → add to cart.
+3. Checkout → saved address, **delivery date + time slot**, notes → **Cash on delivery** → place order.
+4. Second browser window (or phone) logged in as **Owner** on the dashboard: the order pops in **live**.
+5. Owner: open the order → **Confirmed** → **Sent for preparation** → **Print warehouse sheet** (Save as PDF).
+6. Customer window: **My orders** shows the new status; **Email outbox** shows the confirmation, admin alert and status emails.
+7. Place a second order with **Card** → DemoPay → show **declined card**, then pay successfully.
+8. Owner: **Products** → edit a price, hide a cake, mark one sold out, upload a photo; **Admins & roles**.
+9. Log in as **Order staff** → Products is not available: role-based access.
+10. Before sending the link to the client: Owner → **Reset demo data**.
 
-To learn more about Next.js, take a look at the following resources:
+## Reset
+Dashboard sidebar (Owner) → **Reset demo data**: removes visitor accounts and orders and restores the sample catalogue.
+Re-running `schema.sql` also works; it keeps the demo accounts.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Not in the demo
+Excel export, real emails, email verification and password reset, Paymob sandbox, SMS, discount codes, mobile apps, warehouse integration. Admin dashboard is English only; the customer website is English and Arabic.
