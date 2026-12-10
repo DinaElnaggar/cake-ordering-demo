@@ -25,4 +25,4 @@ export async function getSession() {
   return { supabase, user, profile: profile as Profile | null };
 }
 
-export type Profile = { id: string; email: string; full_name: string | null; phone: string | null; role: "customer" | "owner" | "staff" };
+export type Profile = { id: string; email: string | null; full_name: string | null; phone: string | null; role: "customer" | "owner" | "staff" };

@@ -15,7 +15,7 @@ export default async function AdminCustomers() {
             {data?.map((c) => (
               <tr key={c.id} className="hover:bg-stone-50">
                 <td className="td"><Link href={`/admin/customers/${c.id}`} className="font-semibold text-brand">{c.full_name || "—"}</Link></td>
-                <td className="td">{c.email}</td>
+                <td className="td">{c.email ?? "—"}</td>
                 <td className="td">{c.phone || "—"}</td>
                 <td className="td">{c.orders.length}</td>
                 <td className="td">{money(c.orders.reduce((n: number, o: { total: number }) => n + Number(o.total), 0), "en")}</td>

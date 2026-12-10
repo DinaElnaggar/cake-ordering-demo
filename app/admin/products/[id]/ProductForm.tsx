@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 type Size = { id?: number; label_en: string; label_ar: string; price: number | string; sort?: number };
 type Product = {
   id: number; category_id: number | null; name_en: string; name_ar: string; desc_en: string | null; desc_ar: string | null;
-  image_url: string | null; product_sizes: Size[];
+  image_url: string | null; stock: number; product_sizes: Size[];
 };
 
 export default function ProductForm({ categories, product }: { categories: { id: number; name_en: string }[]; product: Product | null }) {
@@ -15,6 +15,7 @@ export default function ProductForm({ categories, product }: { categories: { id:
   const [f, setF] = useState({
     name_en: product?.name_en ?? "", name_ar: product?.name_ar ?? "", desc_en: product?.desc_en ?? "", desc_ar: product?.desc_ar ?? "",
     category_id: (product?.category_id ?? categories[0]?.id ?? null) as number | null, image_url: product?.image_url ?? "",
+    stock: product?.stock ?? 10,
   });
   const [sizes, setSizes] = useState<Size[]>(
     product ? [...product.product_sizes].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)) : [{ label_en: "Standard", label_ar: "عادي", price: 500 }],
@@ -34,6 +35,7 @@ export default function ProductForm({ categories, product }: { categories: { id:
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!sizes.length) return setError("Add at least one size.");
+    if (!Number.isInteger(f.stock) || f.stock < 0) return setError("Stock must be a whole number, 0 or more.");
     if (sizes.some((s) => !(Number(s.price) >= 0) || !s.label_en.trim())) return setError("Every size needs a name and a valid price.");
     setBusy(true);
     setError("");
@@ -90,6 +92,12 @@ export default function ProductForm({ categories, product }: { categories: { id:
           <select id="cat" className="input" value={f.category_id ?? ""} onChange={(e) => setF({ ...f, category_id: Number(e.target.value) || null })}>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name_en}</option>)}
           </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="stock">Stock (cakes available)</label>
+          <input id="stock" type="number" min={0} step={1} className="input" required value={f.stock}
+            onChange={(e) => setF({ ...f, stock: e.target.value === "" ? 0 : Math.floor(Number(e.target.value)) })} />
+          <p className="mt-1 text-xs text-stone-500">Goes down with each order and back up if an order is cancelled. At 0 the cake shows as unavailable.</p>
         </div>
         <div>
           <label className="label" htmlFor="photo">Photo</label>

@@ -47,7 +47,7 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin">)
               <tr key={o.id} className="hover:bg-stone-50">
                 <td className="td"><input type="checkbox" name="print" value={o.id} aria-label={`Select order ${o.number}`} form="print-form" /></td>
                 <td className="td"><Link href={`/admin/orders/${o.id}`} className="font-bold text-brand">#{o.number}</Link></td>
-                <td className="td">{o.profiles?.full_name || "—"}<div className="text-xs text-stone-500">{o.profiles?.email}</div></td>
+                <td className="td">{o.profiles?.full_name || "—"}<div className="text-xs text-stone-500">{o.profiles?.email ?? o.phone}</div></td>
                 <td className="td">{o.delivery_date}<div className="text-xs text-stone-500">{o.time_slot}</div></td>
                 <td className="td"><StatusBadge s={o.status} t={t} /></td>
                 <td className="td"><PayBadge s={o.payment_status} t={t} /> <span className="text-xs text-stone-500">{t.pm[o.payment_method as "cod" | "card"]}</span></td>

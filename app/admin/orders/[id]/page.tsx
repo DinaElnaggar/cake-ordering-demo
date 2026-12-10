@@ -42,7 +42,7 @@ export default async function AdminOrder({ params }: PageProps<"/admin/orders/[i
         </div>
         <div className="card space-y-1 text-sm">
           <h2 className="mb-2 font-bold">Customer & delivery</h2>
-          <p><b>Customer:</b> <Link className="text-brand" href={`/admin/customers/${o.profiles?.id}`}>{o.profiles?.full_name || o.profiles?.email}</Link> ({o.profiles?.email})</p>
+          <p><b>Customer:</b> <Link className="text-brand" href={`/admin/customers/${o.profiles?.id}`}>{o.profiles?.full_name || o.profiles?.phone}</Link>{o.profiles?.email && ` (${o.profiles.email})`}</p>
           <p><b>Phone:</b> {o.phone}</p>
           <p><b>Address:</b> {o.address}</p>
           <p><b>Delivery:</b> {o.delivery_date}, {o.time_slot}</p>

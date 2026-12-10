@@ -5,6 +5,8 @@ import { useApp } from "@/components/Providers";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/supabase/server";
 
+const normalizePhone = (raw: string) => raw.replace(/[^\d]/g, "");
+
 type Address = { id: string; label: string | null; address: string; city: string; phone: string };
 
 export default function AccountForms({ profile, addresses }: { profile: Profile; addresses: Address[] }) {
@@ -17,8 +19,11 @@ export default function AccountForms({ profile, addresses }: { profile: Profile;
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.from("profiles").update(form).eq("id", profile.id);
-    setMsg(error ? error.message : t.saved);
+    const phone = normalizePhone(form.phone);
+    if (!/^\d{8,15}$/.test(phone)) return setMsg(t.err.invalidPhone);
+    const { error } = await supabase.from("profiles").update({ ...form, phone }).eq("id", profile.id);
+    // 23505 = unique violation on profiles.phone
+    setMsg(error ? (error.code === "23505" ? t.err.phoneTaken : error.message) : t.saved);
   }
   async function addAddress(e: React.FormEvent) {
     e.preventDefault();
@@ -36,9 +41,9 @@ export default function AccountForms({ profile, addresses }: { profile: Profile;
     <div className="grid gap-6 md:grid-cols-2">
       <form onSubmit={saveProfile} className="card h-fit space-y-3">
         <h1 className="text-xl font-bold">{t.account}</h1>
-        <p className="text-sm text-stone-500">{profile.email}</p>
+        {profile.email && <p className="text-sm text-stone-500">{profile.email}</p>}
         <input className="input" placeholder={t.fullName} value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
-        <input className="input" placeholder={t.phone} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        <input className="input" type="tel" dir="ltr" required placeholder={t.phone} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         <button className="btn">{t.save}</button>
         {msg && <p className="text-sm text-emerald-700">{msg}</p>}
       </form>

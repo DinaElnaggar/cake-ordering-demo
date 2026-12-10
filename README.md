@@ -13,7 +13,8 @@ What is simulated in the demo (real in the delivered product):
 ### 1. Supabase
 1. Create a new project at supabase.com (free tier, region close to Egypt, e.g. Frankfurt).
 2. **SQL Editor** → paste all of [supabase/schema.sql](supabase/schema.sql) → Run. This creates the tables and loads the sample cakes.
-3. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email". Visitors can then register and order right away.
+3. **Authentication → Sign In / Providers → Email**: keep Email **on**, turn **off** "Confirm email".
+   (Customers sign up with a phone number; email is optional. No SMS provider is needed: accounts are created on the server.)
 4. **Project Settings → API**: copy the Project URL, the anon (publishable) key and the service_role (secret) key.
 
 ### 2. Local
@@ -35,8 +36,8 @@ Open http://localhost:3000.
 
 ### 3. Vercel
 1. Push this folder to a GitHub repository, then **Add New → Project** in Vercel and import it.
-2. Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DEMO_PASSWORD`.
-   **Do not** add `SUPABASE_SERVICE_ROLE_KEY` to Vercel; only the local script uses it.
+2. Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_PASSWORD`.
+   The service role key is used only on the server (phone sign-up, phone login, managing admins). The Supabase Vercel integration adds it for you.
 3. Deploy.
 
 ## Demo accounts
@@ -56,7 +57,7 @@ All use `DEMO_PASSWORD`. Visitors can also register their own account.
 5. Owner: open the order → **Confirmed** → **Sent for preparation** → **Print warehouse sheet** (Save as PDF).
 6. Customer window: **My orders** shows the new status; **Email outbox** shows the confirmation, admin alert and status emails.
 7. Place a second order with **Card** → DemoPay → show **declined card**, then pay successfully.
-8. Owner: **Products** → edit a price, hide a cake, mark one sold out, upload a photo; **Admins & roles**.
+8. Owner: **Products** → edit a price and stock, hide a cake, upload a photo; **Admins** → add an order-staff member.
 9. Log in as **Order staff** → Products is not available: role-based access.
 10. Before sending the link to the client: Owner → **Reset demo data**.
 

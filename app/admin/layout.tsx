@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     ["/admin/products", "🎂 Products", owner],
     ["/admin/categories", "🗂️ Categories", owner],
     ["/admin/customers", "👥 Customers", true],
-    ["/admin/admins", "🔑 Admins & roles", owner],
+    ["/admin/admins", "🔑 Admins", owner],
     ["/admin/outbox", "📧 Email outbox", true],
   ];
   return (
@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <Link href="/admin" className="mb-1 block text-lg font-bold text-brand">🎂 Sweet Layers</Link>
         {profile && (
           <p className="mb-4 text-xs text-stone-500">
-            {profile.email}<br />
+            {profile.email ?? profile.phone}<br />
             <span className="badge mt-1 bg-brand/10 text-brand">{profile.role === "owner" ? "Owner" : profile.role === "staff" ? "Order staff" : "Customer"}</span>
           </p>
         )}

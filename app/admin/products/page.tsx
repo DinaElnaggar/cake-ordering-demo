@@ -14,7 +14,7 @@ export default async function AdminProducts() {
       </div>
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50"><tr><th className="th">Product</th><th className="th">Category</th><th className="th">Price</th><th className="th">Visibility & stock</th><th className="th"></th></tr></thead>
+          <thead className="bg-stone-50"><tr><th className="th">Product</th><th className="th">Category</th><th className="th">Price</th><th className="th">Stock</th><th className="th">Visibility</th><th className="th"></th></tr></thead>
           <tbody>
             {products?.map((p) => {
               const prices = p.product_sizes.map((s: { price: number }) => Number(s.price));
@@ -29,7 +29,8 @@ export default async function AdminProducts() {
                   </td>
                   <td className="td">{p.categories?.name_en ?? "—"}</td>
                   <td className="td">{prices.length ? `${money(Math.min(...prices), "en")} – ${money(Math.max(...prices), "en")}` : "No sizes"}</td>
-                  <td className="td"><ProductToggles id={p.id} hidden={p.is_hidden} available={p.is_available} /></td>
+                  <td className="td">{p.stock > 0 ? <b>{p.stock}</b> : <span className="badge bg-red-100 text-red-800">Sold out</span>}</td>
+                  <td className="td"><ProductToggles id={p.id} hidden={p.is_hidden} /></td>
                   <td className="td text-end"><Link href={`/admin/products/${p.id}`} className="font-semibold text-brand">Edit</Link></td>
                 </tr>
               );

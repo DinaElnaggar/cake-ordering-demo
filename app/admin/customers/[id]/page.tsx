@@ -15,7 +15,7 @@ export default async function AdminCustomer({ params }: PageProps<"/admin/custom
       <Link href="/admin/customers" className="text-sm text-stone-500">← All customers</Link>
       <div className="card">
         <h1 className="text-2xl font-bold">{c.full_name || c.email}</h1>
-        <p className="text-stone-600">{c.email} · {c.phone || "no phone"}</p>
+        <p className="text-stone-600">{c.phone || "no phone"} · {c.email ?? "no email"}</p>
         {c.addresses.map((a: { id: string; label: string; address: string; city: string }) => (
           <p key={a.id} className="mt-1 text-sm text-stone-500">📍 {a.label} {a.address}, {a.city}</p>
         ))}

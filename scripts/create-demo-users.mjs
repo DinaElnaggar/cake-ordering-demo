@@ -34,7 +34,7 @@ console.log("✓ sample data loaded");
 const customer = createClient(url, anon, { auth: { persistSession: false } });
 const { error: loginErr } = await customer.auth.signInWithPassword({ email: users[0].email, password });
 if (loginErr) throw loginErr;
-const { data: size } = await customer.from("product_sizes").select("id, price, products!inner(is_available)").eq("products.is_available", true).limit(1).single();
+const { data: size } = await customer.from("product_sizes").select("id, price, product_id, products!inner(stock)").gte("products.stock", 10).limit(1).single();
 const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 const { data: orderId, error: orderErr } = await customer.rpc("place_order", {
   p_items: [{ size_id: size.id, qty: 3, cake_text: "test", price: 1 }],
@@ -43,11 +43,18 @@ const { data: orderId, error: orderErr } = await customer.rpc("place_order", {
 if (orderErr) throw orderErr;
 const { data: order } = await customer.from("orders").select("total").eq("id", orderId).single();
 assert.equal(Number(order.total), Number(size.price) * 3, "order total must be price x qty from the database");
+const { data: after } = await customer.from("products").select("stock").eq("id", size.product_id).single();
+assert.equal(after.stock, size.products.stock - 3, "placing an order must reduce stock");
+const { error: tooMany } = await customer.rpc("place_order", {
+  p_items: [{ size_id: size.id, qty: 20 }, { size_id: size.id, qty: 20 }],
+  p_method: "cod", p_date: tomorrow, p_slot: "16:00-19:00", p_address: "Test St", p_phone: "0100", p_notes: null,
+});
+assert.match(tooMany?.message ?? "", /Not enough stock/, "ordering more than the stock must fail");
 const { error: tamper } = await customer.from("orders").update({ total: 1 }).eq("id", orderId);
 assert.ok(tamper, "customer must not be able to edit order totals");
 const { data: mails } = await customer.from("outbox").select("subject").eq("order_id", orderId);
 assert.equal(mails.length, 1, "customer sees exactly their own confirmation email");
-console.log("✓ self-check passed (server-side pricing, RLS, outbox)");
+console.log("✓ self-check passed (server-side pricing, stock, RLS, outbox)");
 
 await reset();
 console.log("Done. Demo is ready.");

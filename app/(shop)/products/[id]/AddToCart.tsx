@@ -4,7 +4,7 @@ import { useApp } from "@/components/Providers";
 import { money, tr } from "@/lib/dict";
 
 type Size = { id: number; label_en: string; label_ar: string; price: number };
-type Product = { id: number; name_en: string; name_ar: string; image_url: string | null };
+type Product = { id: number; name_en: string; name_ar: string; image_url: string | null; stock: number };
 
 export default function AddToCart({ product, sizes }: { product: Product; sizes: Size[] }) {
   const { lang, t, cart, setCart } = useApp();
@@ -13,13 +13,16 @@ export default function AddToCart({ product, sizes }: { product: Product; sizes:
   const [qty, setQty] = useState(1);
   const [done, setDone] = useState(false);
   const size = sizes.find((s) => s.id === sizeId)!;
+  // The cart may already hold some of this product; the database has the final say at checkout.
+  const inCart = cart.filter((i) => i.product_id === product.id).reduce((n, i) => n + i.qty, 0);
+  const maxQty = Math.max(0, Math.min(20, product.stock - inCart));
 
   function add() {
     const key = `${size.id}|${text.trim()}`;
     const existing = cart.find((i) => i.key === key);
     setCart(
       existing
-        ? cart.map((i) => (i.key === key ? { ...i, qty: Math.min(20, i.qty + qty) } : i))
+        ? cart.map((i) => (i.key === key ? { ...i, qty: i.qty + qty } : i))
         : [...cart, {
             key, size_id: size.id, product_id: product.id, qty, cake_text: text.trim(),
             name_en: product.name_en, name_ar: product.name_ar, size_en: size.label_en, size_ar: size.label_ar,
@@ -52,12 +55,13 @@ export default function AddToCart({ product, sizes }: { product: Product; sizes:
       <div className="flex items-end gap-4">
         <div>
           <label className="label" htmlFor="qty">{t.qty}</label>
-          <input id="qty" type="number" min={1} max={20} className="input w-24" value={qty}
-            onChange={(e) => setQty(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} />
+          <input id="qty" type="number" min={1} max={maxQty} className="input w-24" value={qty}
+            onChange={(e) => setQty(Math.max(1, Math.min(maxQty, Number(e.target.value) || 1)))} />
         </div>
         <div className="pb-2 text-2xl font-bold text-brand">{money(Number(size.price) * qty, lang)}</div>
       </div>
-      <button className="btn w-full py-3" onClick={add}>{done ? `✓ ${t.added}` : t.addToCart}</button>
+      {product.stock <= 5 && <p className="font-semibold text-amber-700">{t.onlyLeft.replace("%n", String(product.stock))}</p>}
+      <button className="btn w-full py-3" disabled={qty > maxQty} onClick={add}>{done ? `✓ ${t.added}` : qty > maxQty ? t.unavailable : t.addToCart}</button>
     </div>
   );
 }

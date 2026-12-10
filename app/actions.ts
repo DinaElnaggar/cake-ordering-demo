@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAccount, loginEmailFor } from "@/lib/accounts";
+import { getT } from "@/lib/i18n";
 
 const DEMO_ROLES = ["customer", "owner", "staff"];
 
@@ -42,4 +44,36 @@ export async function resetDemo() {
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
   redirect("/admin");
+}
+
+export type FormState = { error?: string } | undefined;
+
+// Only allow local paths as the redirect target.
+const safeNext = (next: FormDataEntryValue | null) => {
+  const n = String(next ?? "");
+  return n.startsWith("/") && !n.startsWith("//") ? n : "/";
+};
+
+export async function login(_: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const email = await loginEmailFor(String(formData.get("identifier") ?? ""));
+  const supabase = await createClient();
+  const { error } = email
+    ? await supabase.auth.signInWithPassword({ email, password: String(formData.get("password") ?? "") })
+    : { error: true };
+  if (error) return { error: t.err.invalidLogin };
+  revalidatePath("/", "layout");
+  redirect(safeNext(formData.get("next")));
+}
+
+export async function register(_: FormState, formData: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const get = (k: string) => String(formData.get(k) ?? "");
+  const result = await createAccount({ full_name: get("full_name"), phone: get("phone"), email: get("email"), password: get("password") });
+  if ("error" in result) return { error: t.err[result.error!] };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email: result.loginEmail, password: get("password") });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  redirect(safeNext(formData.get("next")));
 }

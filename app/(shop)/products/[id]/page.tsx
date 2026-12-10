@@ -19,7 +19,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
       <div>
         <h1 className="text-3xl font-bold">{tr(p, "name", lang)}</h1>
         <p className="mt-3 text-stone-600">{tr(p, "desc", lang)}</p>
-        {p.is_available ? (
+        {p.stock > 0 ? (
           <AddToCart product={p} sizes={sizes} />
         ) : (
           <p className="mt-6 rounded-lg bg-red-50 p-4 font-semibold text-red-700">{t.unavailable}</p>

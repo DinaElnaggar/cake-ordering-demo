@@ -41,7 +41,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <div className="p-4">
                 <h2 className="font-bold">{tr(p, "name", lang)}</h2>
                 <p className="mt-1 text-sm text-stone-500">
-                  {p.is_available ? <>{t.from} {money(from, lang)}</> : <span className="text-red-700">{t.unavailable}</span>}
+                  {p.stock > 0 ? <>{t.from} {money(from, lang)}</> : <span className="text-red-700">{t.unavailable}</span>}
                 </p>
               </div>
             </Link>
