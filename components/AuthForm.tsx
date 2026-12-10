@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { t } = useApp();
   const router = useRouter();
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
   const [f, setF] = useState({ email: "", password: "", full_name: "", phone: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,9 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
       {field("email", t.email, "email")}
       {mode === "register" && field("phone", t.phone, "tel")}
       {field("password", t.password, "password")}
+      {params.get("demo_error") && !error && (
+        <p className="rounded bg-amber-50 p-2 text-sm text-amber-900">Demo login is not configured: check DEMO_PASSWORD in the hosting settings.</p>
+      )}
       {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
       <button className="btn w-full" disabled={busy}>{busy ? "…" : mode === "login" ? t.login : t.register}</button>
       <p className="text-center text-sm">

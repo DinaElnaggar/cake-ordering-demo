@@ -14,7 +14,11 @@ export async function demoLogin(formData: FormData) {
     email: `${role}@sweetlayers.demo`,
     password: process.env.DEMO_PASSWORD!,
   });
-  if (error) throw new Error(`Demo login failed: ${error.message}`);
+  // A crash page would derail a live demo; send them to the login page with a hint instead.
+  if (error) {
+    console.error("Demo login failed:", error.message, process.env.DEMO_PASSWORD ? "" : "(DEMO_PASSWORD is not set)");
+    redirect("/login?demo_error=1");
+  }
   revalidatePath("/", "layout");
   redirect(role === "customer" ? "/" : "/admin");
 }
