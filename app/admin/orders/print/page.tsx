@@ -35,7 +35,7 @@ export default async function PrintSheet({ searchParams }: PageProps<"/admin/ord
             </div>
             <div>
               <b>Delivery</b><br />{o.delivery_date}, {o.time_slot}<br />
-              <b>Payment</b><br />{o.payment_method === "cod" ? `Cash on delivery: collect ${Number(o.total).toLocaleString()} EGP` : `Card (${o.payment_status})`}
+              <b>Payment</b><br />{o.payment_status === "paid" ? `Paid (${o.payment_method === "cod" ? "cash" : "card"}): nothing to collect` : o.payment_method === "cod" ? `Cash on delivery: collect ${Number(o.total).toLocaleString()} EGP` : `Card (${o.payment_status})`}
             </div>
           </div>
           <table className="w-full border-collapse">

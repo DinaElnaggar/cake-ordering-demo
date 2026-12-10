@@ -9,17 +9,27 @@ export default function LiveOrders() {
   const [toast, setToast] = useState<number | null>(null);
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase
-      .channel("orders-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
-        if (payload.eventType === "INSERT") {
-          setToast((payload.new as { number: number }).number);
-          setTimeout(() => setToast(null), 6000);
-        }
-        router.refresh();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    // Realtime must carry the admin's token, otherwise RLS hides every order from it.
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelled || !data.session) return;
+      supabase.realtime.setAuth(data.session.access_token);
+      channel = supabase
+        .channel("orders-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
+          if (payload.eventType === "INSERT") {
+            setToast((payload.new as { number: number }).number);
+            setTimeout(() => setToast(null), 6000);
+          }
+          router.refresh();
+        })
+        .subscribe();
+    });
+    return () => {
+      cancelled = true;
+      if (channel) supabase.removeChannel(channel);
+    };
   }, [router]);
   if (!toast) return null;
   return (

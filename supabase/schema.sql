@@ -239,15 +239,15 @@ end $$;
 
 create or replace function order_changed() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v_email text;
+declare v_email text; v_label text;
 begin
   select email into v_email from profiles where id = new.user_id;
   if new.status is distinct from old.status then
+    v_label := case new.status when 'received' then 'Received' when 'confirmed' then 'Confirmed'
+      when 'preparing' then 'Sent for preparation' when 'delivered' then 'Delivered' else 'Cancelled' end;
     insert into outbox (to_email, subject, body, order_id) values (v_email,
-      format('Order #%s: %s', new.number, initcap(new.status::text)),
-      format(E'Hello,\n\nYour order #%s status is now: %s.\n\nSweet Layers', new.number,
-        case new.status when 'received' then 'Received' when 'confirmed' then 'Confirmed'
-          when 'preparing' then 'Sent for preparation' when 'delivered' then 'Delivered' else 'Cancelled' end),
+      format('Order #%s: %s', new.number, v_label),
+      format(E'Hello,\n\nYour order #%s status is now: %s.\n\nSweet Layers', new.number, v_label),
       new.id);
   end if;
   if new.payment_status is distinct from old.payment_status and new.payment_status <> 'unpaid' then
@@ -303,15 +303,15 @@ begin
   with p as (
     insert into products (category_id, name_en, name_ar, desc_en, desc_ar, image_url, is_available) values
     (c2, 'Chocolate Fudge Cake', 'كيكة شوكولاتة فادج', 'Rich chocolate sponge layered with dark fudge ganache.', 'كيكة شوكولاتة غنية بطبقات من جاناش الفادج الداكن.', 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=900', true),
-    (c1, 'Red Velvet Cake', 'كيكة ريد فلفت', 'Soft red velvet layers with cream cheese frosting.', 'طبقات ريد فلفت طرية مع كريمة الجبن.', 'https://images.unsplash.com/photo-1586985289688-ca3cf47d3e6e?w=900', true),
+    (c2, 'Chocolate Ombre Cake', 'كيكة أومبريه بالشوكولاتة', 'Chocolate sponge with ombre buttercream, from milk to dark chocolate.', 'كيكة شوكولاتة مع كريمة زبدة متدرجة من الحليب إلى الداكنة.', 'https://images.unsplash.com/photo-1586985289688-ca3cf47d3e6e?w=900', true),
     (c3, 'Strawberry Cream Cake', 'كيكة الفراولة بالكريمة', 'Vanilla sponge, fresh cream and strawberries.', 'كيكة فانيليا مع كريمة طازجة وفراولة.', 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=900', true),
     (c1, 'Celebration Vanilla Cake', 'كيكة الاحتفال بالفانيليا', 'Classic vanilla cake, perfect for birthdays. Add your own message.', 'كيكة فانيليا كلاسيكية مثالية لأعياد الميلاد. أضف رسالتك الخاصة.', 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=900', true),
     (c2, 'Lotus Caramel Cake', 'كيكة اللوتس بالكراميل', 'Caramel sponge with Lotus biscuit cream.', 'كيكة كراميل مع كريمة بسكويت اللوتس.', 'https://images.unsplash.com/photo-1571115177098-24ec42ed204d?w=900', true),
-    (c3, 'Berry Cheesecake', 'تشيز كيك التوت', 'Baked cheesecake topped with mixed berries.', 'تشيز كيك مخبوز مغطى بالتوت المشكل.', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900', true),
-    (c3, 'Lemon Drizzle Cake', 'كيكة الليمون', 'Light lemon sponge with a zesty glaze.', 'كيكة ليمون خفيفة مع صوص الليمون.', 'https://images.unsplash.com/photo-1621303837174-89787a7d4729?w=900', true),
-    (c1, 'Pistachio Rose Cake', 'كيكة الفستق والورد', 'Pistachio sponge with rose-water cream.', 'كيكة الفستق مع كريمة ماء الورد.', 'https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=900', false),
+    (c4, 'Strawberry Trifle Cups', 'أكواب ترايفل الفراولة', 'Cream, sponge and fresh strawberries in individual cups.', 'كريمة وكيك وفراولة طازجة في أكواب فردية.', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900', true),
+    (c1, 'Pink Drip Funfetti Cake', 'كيكة الفانفتي الوردية', 'Sprinkle-filled vanilla layers with a pink drip and fresh berries.', 'طبقات فانيليا بالحلوى الملونة مع صوص وردي وتوت طازج.', 'https://images.unsplash.com/photo-1621303837174-89787a7d4729?w=900', true),
+    (c3, 'Berry Cream Cake', 'كيكة الكريمة بالتوت', 'White cream cake crowned with strawberries and blueberries.', 'كيكة كريمة بيضاء مزينة بالفراولة والتوت الأزرق.', 'https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=900', false),
     (c4, 'Cupcake Box', 'علبة كب كيك', 'Assorted cupcakes with buttercream swirls.', 'تشكيلة كب كيك مع كريمة الزبدة.', 'https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7?w=900', true),
-    (c4, 'Fudgy Brownies', 'براونيز', 'Dense chocolate brownies, cut in squares.', 'براونيز شوكولاتة كثيفة مقطعة مربعات.', 'https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=900', true)
+    (c2, 'Black Forest Cake', 'كيكة بلاك فورست', 'Chocolate layers with cream and cherries.', 'طبقات شوكولاتة مع كريمة وكرز.', 'https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=900', true)
     returning id, category_id
   )
   insert into product_sizes (product_id, label_en, label_ar, price, sort)
@@ -335,11 +335,11 @@ begin
     values (v_cust, 'Home', '12 El Nozha St, Apt 4', 'Cairo', '01000000000');
 
     insert into orders (user_id, status, payment_method, payment_status, delivery_date, time_slot, address, phone, notes, total, created_at)
-    values (v_cust, 'delivered', 'card', 'paid', current_date - 5, '16:00-19:00', '12 El Nozha St, Apt 4, Cairo', '01000000000', null, 750, now() - interval '7 days')
+    values (v_cust, 'delivered', 'card', 'paid', current_date - 5, '16:00-19:00', '12 El Nozha St, Apt 4, Cairo', '01000000000', null, 800, now() - interval '7 days')
     returning id into o;
     insert into order_items (order_id, product_id, name_en, name_ar, size_en, size_ar, unit_price, qty, cake_text)
-    select o, p.id, p.name_en, p.name_ar, 'Medium (12 people)', 'وسط (12 شخص)', 750, 1, 'Happy Birthday Sara'
-    from products p where p.name_en = 'Red Velvet Cake';
+    select o, p.id, p.name_en, p.name_ar, 'Medium (12 people)', 'وسط (12 شخص)', 800, 1, 'Happy Birthday Sara'
+    from products p where p.name_en = 'Chocolate Ombre Cake';
 
     insert into orders (user_id, status, payment_method, payment_status, delivery_date, time_slot, address, phone, notes, total, created_at)
     values (v_cust, 'preparing', 'cod', 'unpaid', current_date + 1, '13:00-16:00', '12 El Nozha St, Apt 4, Cairo', '01000000000', 'Please call before arriving', 1040, now() - interval '1 day')
@@ -349,7 +349,7 @@ begin
     from products p where p.name_en = 'Chocolate Fudge Cake'
     union all
     select o, p.id, p.name_en, p.name_ar, 'Box of 6', 'علبة 6 قطع', 240, 1, null
-    from products p where p.name_en = 'Fudgy Brownies';
+    from products p where p.name_en = 'Cupcake Box';
   end if;
 end $$;
 
@@ -367,5 +367,23 @@ do $$ begin
   alter publication supabase_realtime add table orders;
 exception when duplicate_object then null;
 end $$;
+
+-- ---------- API access ----------
+-- Newer Supabase projects don't grant table access to the API roles automatically.
+-- These grants open the door; the RLS policies above decide which rows each user sees.
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
+grant select on categories, products, product_sizes to anon;
+grant select on all tables in schema public to authenticated;
+grant insert, update, delete on addresses, categories, products, product_sizes to authenticated;
+grant usage on all sequences in schema public to authenticated;
+grant update (full_name, phone) on profiles to authenticated;
+grant update (status, payment_status) on orders to authenticated;
+grant execute on function is_admin(), is_owner(), place_order(jsonb, pay_method, date, text, text, text, text),
+  simulate_payment(uuid, boolean), set_role(uuid, user_role), reset_demo() to authenticated;
+grant execute on function is_admin(), is_owner() to anon;
 
 select reset_demo();
