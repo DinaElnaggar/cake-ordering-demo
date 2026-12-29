@@ -1,12 +1,11 @@
+"use client";
 import Link from "next/link";
-import { getSession } from "@/lib/supabase/server";
-import { getT } from "@/lib/i18n";
-import { logout } from "@/app/actions";
+import { useApp } from "@/components/Providers";
+import { switchUser } from "@/lib/store";
 import CartLink from "@/components/CartLink";
 
-export default async function ShopLayout({ children }: LayoutProps<"/">) {
-  const { t } = await getT();
-  const { profile } = await getSession();
+export default function ShopLayout({ children }: { children: React.ReactNode }) {
+  const { t, me } = useApp();
   return (
     <>
       <header className="no-print border-b border-stone-200 bg-white">
@@ -15,12 +14,12 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
           <div className="ms-auto flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
             <Link href="/">{t.home}</Link>
             <CartLink />
-            {profile ? (
+            {me ? (
               <>
                 <Link href="/orders">{t.myOrders}</Link>
                 <Link href="/account">{t.account}</Link>
-                {profile.role !== "customer" && <Link href="/admin" className="text-brand">{t.admin}</Link>}
-                <form action={logout}><button className="cursor-pointer text-stone-500">{t.logout}</button></form>
+                {me.role !== "customer" && <Link href="/admin" className="text-brand">{t.admin}</Link>}
+                <button onClick={() => switchUser("", "/")} className="cursor-pointer text-stone-500">{t.logout}</button>
               </>
             ) : (
               <Link href="/login" className="btn btn-sm">{t.login}</Link>

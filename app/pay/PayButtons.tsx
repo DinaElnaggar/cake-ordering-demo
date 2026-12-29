@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { updateOrder } from "@/lib/db";
+import { errorText, mutate } from "@/lib/store";
 
 export default function PayButtons({ orderId, total }: { orderId: string; total: number }) {
   const router = useRouter();
@@ -11,14 +12,13 @@ export default function PayButtons({ orderId, total }: { orderId: string; total:
   async function pay(success: boolean) {
     setBusy(true);
     await new Promise((r) => setTimeout(r, 1200)); // feels like a gateway round trip
-    const { error } = await createClient().rpc("simulate_payment", { p_order: orderId, p_success: success });
-    if (error) {
-      setError(error.message);
+    try {
+      mutate((db) => updateOrder(db, orderId, { payment_status: success ? "paid" : "failed" }));
+      router.push(`/orders/view?id=${orderId}`);
+    } catch (e) {
+      setError(errorText(e));
       setBusy(false);
-      return;
     }
-    router.push(`/orders/${orderId}`);
-    router.refresh();
   }
 
   return (

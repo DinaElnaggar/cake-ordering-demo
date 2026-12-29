@@ -1,48 +1,47 @@
-import { createAdminClient } from "./supabase/admin";
+import { mutate, getSnapshot } from "./store";
+import type { Db, Role } from "./db";
+import { dict } from "./dict";
 
-// Supabase logins need an email. Phone-only accounts get this placeholder; the database
-// (nullif_placeholder in schema.sql) keeps it out of profiles so no email is ever sent to it.
-const PHONE_DOMAIN = "phone.sweetlayers.app";
-
-export type AccountError = "nameRequired" | "invalidPhone" | "invalidEmail" | "shortPassword" | "phoneTaken" | "emailTaken" | "invalidLogin";
+export type AccountError = keyof (typeof dict)["en"]["err"];
 
 export const normalizePhone = (raw: string) => raw.replace(/[^\d]/g, "");
-const isPhone = (p: string) => /^\d{8,15}$/.test(p);
+export const isPhone = (p: string) => /^\d{8,15}$/.test(p);
 const isEmail = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
-export async function createAccount(input: { full_name: string; phone: string; email: string; password: string }) {
+export const phoneTaken = (db: Db, phone: string, exceptId?: string) => db.profiles.some((p) => p.phone === phone && p.id !== exceptId);
+
+// Visitors may type a password they use elsewhere, so only a salted hash is kept, even though it never leaves the browser.
+async function hashPassword(password: string, salt: string) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 600000 }, key, 256);
+  return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function createAccount(input: { full_name: string; phone: string; email: string; password: string }, role: Role = "customer"): Promise<{ id: string } | { error: AccountError }> {
   const full_name = input.full_name.trim();
   const phone = normalizePhone(input.phone);
   const email = input.email.trim().toLowerCase();
-  if (!full_name) return { error: "nameRequired" as AccountError };
-  if (!isPhone(phone)) return { error: "invalidPhone" as AccountError };
-  if (email && !isEmail(email)) return { error: "invalidEmail" as AccountError };
-  if (input.password.length < 6) return { error: "shortPassword" as AccountError };
-
-  const admin = createAdminClient();
-  const { data: taken } = await admin.from("profiles").select("id").eq("phone", phone).maybeSingle();
-  if (taken) return { error: "phoneTaken" as AccountError };
-
-  const loginEmail = email || `${phone}@${PHONE_DOMAIN}`;
-  const { data, error } = await admin.auth.admin.createUser({
-    email: loginEmail, password: input.password, email_confirm: true, user_metadata: { full_name, phone },
+  if (!full_name) return { error: "nameRequired" };
+  if (!isPhone(phone)) return { error: "invalidPhone" };
+  if (email && !isEmail(email)) return { error: "invalidEmail" };
+  if (input.password.length < 6) return { error: "shortPassword" };
+  const salt = crypto.randomUUID();
+  const hash = await hashPassword(input.password, salt);
+  return mutate((db) => {
+    if (phoneTaken(db, phone)) return { error: "phoneTaken" as const };
+    if (email && db.profiles.some((p) => p.email === email)) return { error: "emailTaken" as const };
+    const id = crypto.randomUUID();
+    db.profiles.push({ id, full_name, phone, email: email || null, role, created_at: new Date().toISOString(), password: { salt, hash } });
+    return { id };
   });
-  if (error) {
-    if (/already|registered|exists/i.test(error.message)) return { error: (email ? "emailTaken" : "phoneTaken") as AccountError };
-    throw error;
-  }
-  return { id: data.user.id, loginEmail };
 }
 
-// Turns "phone or email" into the email Supabase logs in with. Null when no such account.
-export async function loginEmailFor(identifier: string) {
+// Returns the user id, or null when the phone/email or password is wrong.
+export async function checkLogin(identifier: string, password: string) {
   const id = identifier.trim();
-  if (id.includes("@")) return id.toLowerCase();
-  const phone = normalizePhone(id);
-  if (!isPhone(phone)) return null;
-  const admin = createAdminClient();
-  const { data: profile } = await admin.from("profiles").select("id").eq("phone", phone).maybeSingle();
-  if (!profile) return null;
-  const { data } = await admin.auth.admin.getUserById(profile.id);
-  return data.user?.email ?? null;
+  const { db } = getSnapshot();
+  const user = db.profiles.find((p) => (id.includes("@") ? p.email === id.toLowerCase() : p.phone === normalizePhone(id)));
+  if (!user?.password) return null;
+  return (await hashPassword(password, user.password.salt)) === user.password.hash ? user.id : null;
 }

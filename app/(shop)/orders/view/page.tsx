@@ -1,20 +1,22 @@
+"use client";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { getSession } from "@/lib/supabase/server";
-import { getT } from "@/lib/i18n";
+import { notFound, useSearchParams } from "next/navigation";
+import { useApp } from "@/components/Providers";
+import { useUser } from "@/lib/guard";
 import { money, STATUSES, tr } from "@/lib/dict";
 import { PayBadge } from "@/components/Badges";
 
-export default async function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
-  const { id } = await params;
-  const { placed } = await searchParams;
-  const { lang, t } = await getT();
-  const { supabase, user } = await getSession();
-  if (!user) redirect("/login");
-  const { data: o } = await supabase.from("orders").select("*, order_items(*)").eq("id", id).single();
+export default function OrderPage() {
+  const params = useSearchParams();
+  const id = params.get("id");
+  const placed = params.get("placed");
+  const { lang, t, db } = useApp();
+  const me = useUser(`/orders/view?id=${id}`);
+  if (!me) return null;
+  const o = db.orders.find((x) => x.id === id && (x.user_id === me.id || me.role !== "customer"));
   if (!o) notFound();
   const steps = STATUSES.filter((s) => s !== "cancelled");
-  const reached = steps.indexOf(o.status);
+  const reached = STATUSES.indexOf(o.status); // "cancelled" is last, so the indexes match
 
   return (
     <div className="space-y-6">
@@ -23,7 +25,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         <h1 className="text-2xl font-bold">{t.order} #{o.number}</h1>
         <PayBadge s={o.payment_status} t={t} />
         {o.payment_method === "card" && o.payment_status !== "paid" && o.status !== "cancelled" && (
-          <Link href={`/pay/${o.id}`} className="btn btn-sm">{t.payNow}</Link>
+          <Link href={`/pay?id=${o.id}`} className="btn btn-sm">{t.payNow}</Link>
         )}
       </div>
 
@@ -45,13 +47,13 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       <div className="grid gap-6 md:grid-cols-2">
         <div className="card space-y-2">
           <h2 className="font-bold">{t.items}</h2>
-          {o.order_items.map((i: Record<string, string | number>) => (
+          {o.items.map((i) => (
             <div key={i.id} className="flex justify-between gap-2 text-sm">
               <span>
                 {i.qty} × {tr(i, "name", lang)} ({tr(i, "size", lang)})
                 {i.cake_text && <span className="block text-stone-500">✎ “{i.cake_text}”</span>}
               </span>
-              <span className="shrink-0">{money(Number(i.unit_price) * Number(i.qty), lang)}</span>
+              <span className="shrink-0">{money(i.unit_price * i.qty, lang)}</span>
             </div>
           ))}
           <div className="flex justify-between border-t pt-2 font-bold"><span>{t.total}</span><span>{money(o.total, lang)}</span></div>
@@ -61,7 +63,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           <p><b>{t.deliveryDate}:</b> {o.delivery_date} · <span dir="ltr">{o.time_slot}</span></p>
           <p><b>{t.address}:</b> {o.address}</p>
           <p><b>{t.phone}:</b> {o.phone}</p>
-          <p><b>{t.payment}:</b> {t.pm[o.payment_method as "cod" | "card"]}</p>
+          <p><b>{t.payment}:</b> {t.pm[o.payment_method]}</p>
           {o.notes && <p><b>{t.notes}:</b> {o.notes}</p>}
         </div>
       </div>

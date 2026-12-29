@@ -2,15 +2,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/components/Providers";
-import { createClient } from "@/lib/supabase/client";
+import { addDays, placeOrder, type Address } from "@/lib/db";
+import { errorText, mutate } from "@/lib/store";
 import { money, SLOTS, tr } from "@/lib/dict";
 
-type Address = { id: string; label: string | null; address: string; city: string; phone: string };
-
-const isoDate = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const addDays = (n: number) => isoDate(new Date(Date.now() + n * 86400000));
-
-export default function CheckoutForm({ addresses, phone }: { addresses: Address[]; phone: string }) {
+export default function CheckoutForm({ userId, addresses, phone }: { userId: string; addresses: Address[]; phone: string }) {
   const { lang, t, cart, setCart } = useApp();
   const router = useRouter();
   const [addrId, setAddrId] = useState(addresses[0]?.id ?? "new");
@@ -24,31 +20,26 @@ export default function CheckoutForm({ addresses, phone }: { addresses: Address[
   const [busy, setBusy] = useState(false);
   const total = cart.reduce((n, i) => n + i.price * i.qty, 0);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const supabase = createClient();
     const chosen = addresses.find((a) => a.id === addrId);
     const addr = chosen ?? newAddr;
-    if (!chosen && saveAddr) await supabase.from("addresses").insert(newAddr);
-    const { data: orderId, error } = await supabase.rpc("place_order", {
-      p_items: cart.map((i) => ({ size_id: i.size_id, qty: i.qty, cake_text: i.cake_text })),
-      p_method: method,
-      p_date: date,
-      p_slot: slot,
-      p_address: `${addr.address}, ${addr.city}`,
-      p_phone: addr.phone,
-      p_notes: notes,
-    });
-    if (error) {
-      setError(error.message);
+    try {
+      const orderId = mutate((db) => {
+        if (!chosen && saveAddr) db.addresses.push({ ...newAddr, id: crypto.randomUUID(), user_id: userId });
+        return placeOrder(db, userId, {
+          items: cart.map((i) => ({ size_id: i.size_id, qty: i.qty, cake_text: i.cake_text })),
+          method, date, slot, address: `${addr.address}, ${addr.city}`, phone: addr.phone, notes,
+        });
+      });
+      router.push(method === "card" ? `/pay?id=${orderId}` : `/orders/view?id=${orderId}&placed=1`);
+      setCart([]);
+    } catch (e) {
+      setError(errorText(e));
       setBusy(false);
-      return;
     }
-    setCart([]);
-    router.push(method === "card" ? `/pay/${orderId}` : `/orders/${orderId}?placed=1`);
-    router.refresh();
   }
 
   if (!cart.length) return <div className="card">{t.cartEmpty}</div>;

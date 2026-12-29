@@ -1,17 +1,13 @@
+"use client";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
-import { getT } from "@/lib/i18n";
+import { useSearchParams } from "next/navigation";
+import { useApp } from "@/components/Providers";
 import { money, tr } from "@/lib/dict";
 
-export default async function Home({ searchParams }: PageProps<"/">) {
-  const { cat } = await searchParams;
-  const { lang, t } = await getT();
-  const supabase = await createClient();
-  const [{ data: categories }, { data: products }] = await Promise.all([
-    supabase.from("categories").select("*").order("sort"),
-    supabase.from("products").select("*, product_sizes(price)").eq("is_hidden", false).order("id"),
-  ]);
-  const shown = (products ?? []).filter((p) => !cat || String(p.category_id) === cat);
+export default function Home() {
+  const cat = useSearchParams().get("cat");
+  const { lang, t, db } = useApp();
+  const shown = db.products.filter((p) => !p.is_hidden && (!cat || String(p.category_id) === cat));
 
   return (
     <>
@@ -22,7 +18,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <div className="mb-6 flex flex-wrap gap-2">
         <Link href="/" className={!cat ? "btn btn-sm" : "btn-outline btn-sm"}>{t.all}</Link>
-        {categories?.map((c) => (
+        {db.categories.map((c) => (
           <Link key={c.id} href={`/?cat=${c.id}`} className={cat === String(c.id) ? "btn btn-sm" : "btn-outline btn-sm"}>
             {tr(c, "name", lang)}
           </Link>
@@ -31,9 +27,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((p) => {
-          const from = Math.min(...p.product_sizes.map((s: { price: number }) => Number(s.price)));
+          const from = Math.min(...p.sizes.map((s) => s.price));
           return (
-            <Link key={p.id} href={`/products/${p.id}`} className="card group overflow-hidden p-0 transition hover:shadow-md">
+            <Link key={p.id} href={`/products/view?id=${p.id}`} className="card group overflow-hidden p-0 transition hover:shadow-md">
               <div className="aspect-[4/3] overflow-hidden bg-stone-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.image_url ?? ""} alt={tr(p, "name", lang)} className="h-full w-full object-cover transition group-hover:scale-105" />

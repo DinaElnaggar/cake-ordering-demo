@@ -1,11 +1,10 @@
+"use client";
 import Link from "next/link";
-import { getSession } from "@/lib/supabase/server";
-import { getT } from "@/lib/i18n";
+import { useApp } from "@/components/Providers";
 import Outbox from "@/components/Outbox";
 
-export default async function OutboxPage() {
-  const { t } = await getT();
-  const { supabase, user } = await getSession();
-  if (!user) return <p className="card">{t.outboxHint} <Link href="/login?next=/outbox" className="font-semibold text-brand">{t.login}</Link></p>;
-  return <Outbox supabase={supabase} title={t.outbox} hint={t.outboxHint} empty={t.noEmails} />;
+export default function OutboxPage() {
+  const { t, me } = useApp();
+  if (!me) return <p className="card">{t.outboxHint} <Link href="/login?next=/outbox" className="font-semibold text-brand">{t.login}</Link></p>;
+  return <Outbox title={t.outbox} hint={t.outboxHint} empty={t.noEmails} />;
 }

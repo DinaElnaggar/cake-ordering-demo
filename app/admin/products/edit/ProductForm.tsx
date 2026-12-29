@@ -1,72 +1,74 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { nextId, type Category, type Product } from "@/lib/db";
+import { errorText, mutate } from "@/lib/store";
 
-type Size = { id?: number; label_en: string; label_ar: string; price: number | string; units: number; sort?: number };
-type Product = {
-  id: number; category_id: number | null; name_en: string; name_ar: string; desc_en: string | null; desc_ar: string | null;
-  image_url: string | null; stock: number; product_sizes: Size[];
-};
+type SizeRow = { id?: number; label_en: string; label_ar: string; price: number | string; units: number };
 
-export default function ProductForm({ categories, product }: { categories: { id: number; name_en: string }[]; product: Product | null }) {
+// Photos are kept in the browser's small storage, so shrink them first.
+async function shrink(file: File) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "white"; // JPEG has no transparency
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+export default function ProductForm({ categories, product }: { categories: Category[]; product: Product | null }) {
   const router = useRouter();
-  const supabase = createClient();
   const [f, setF] = useState({
     name_en: product?.name_en ?? "", name_ar: product?.name_ar ?? "", desc_en: product?.desc_en ?? "", desc_ar: product?.desc_ar ?? "",
     category_id: (product?.category_id ?? categories[0]?.id ?? null) as number | null, image_url: product?.image_url ?? "",
     stock: product?.stock ?? 10,
   });
-  const [sizes, setSizes] = useState<Size[]>(
-    product ? [...product.product_sizes].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)) : [{ label_en: "Standard", label_ar: "عادي", price: 500, units: 1 }],
+  const [sizes, setSizes] = useState<SizeRow[]>(
+    product?.sizes ?? [{ label_en: "Standard", label_ar: "عادي", price: 500, units: 1 }],
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function upload(file: File) {
     setBusy(true);
-    const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-    const { error } = await supabase.storage.from("products").upload(path, file);
+    setError("");
+    try {
+      const image_url = await shrink(file);
+      setF((f) => ({ ...f, image_url }));
+    } catch {
+      setError("This photo could not be read. Try a JPG or PNG.");
+    }
     setBusy(false);
-    if (error) return setError(error.message);
-    setF({ ...f, image_url: supabase.storage.from("products").getPublicUrl(path).data.publicUrl });
   }
 
-  async function save(e: React.FormEvent) {
+  function save(e: React.FormEvent) {
     e.preventDefault();
     if (!sizes.length) return setError("Add at least one size.");
     if (!Number.isInteger(f.stock) || f.stock < 0) return setError("Stock must be a whole number, 0 or more.");
     if (sizes.some((s) => !(Number(s.price) >= 0) || !s.label_en.trim())) return setError("Every option needs a name and a valid price.");
     if (sizes.some((s) => !Number.isInteger(s.units) || s.units < 1 || s.units > 500)) return setError("Pieces must be a whole number from 1 to 500.");
-    setBusy(true);
-    setError("");
-    const { data: saved, error } = product
-      ? await supabase.from("products").update(f).eq("id", product.id).select().single()
-      : await supabase.from("products").insert(f).select().single();
-    if (error) { setBusy(false); return setError(error.message); }
-
-    // Update kept sizes in place (carts reference size ids), insert new ones, delete removed ones.
-    const keep = sizes.filter((s) => s.id).map((s) => s.id!);
-    const removed = (product?.product_sizes ?? []).filter((s) => !keep.includes(s.id!)).map((s) => s.id!);
-    const rows = sizes.map((s, i) => ({ ...s, price: Number(s.price), sort: i, product_id: saved.id }));
-    const results = await Promise.all([
-      removed.length ? supabase.from("product_sizes").delete().in("id", removed) : null,
-      ...rows.filter((r) => r.id).map(({ id, ...r }) => supabase.from("product_sizes").update(r).eq("id", id!)),
-      rows.some((r) => !r.id) ? supabase.from("product_sizes").insert(rows.filter((r) => !r.id)) : null,
-    ]);
-    const failed = results.find((r) => r?.error);
-    setBusy(false);
-    if (failed?.error) return setError(failed.error.message);
-    router.push("/admin/products");
-    router.refresh();
+    try {
+      mutate((db) => {
+        // Kept options keep their id, because carts refer to it.
+        const saved = { ...f, sizes: sizes.map((s) => ({ ...s, id: s.id ?? nextId(db), price: Number(s.price) })) };
+        const existing = db.products.find((p) => p.id === product?.id);
+        if (existing) Object.assign(existing, saved);
+        else db.products.push({ ...saved, id: nextId(db), is_hidden: false });
+      });
+      router.push("/admin/products");
+    } catch (e) {
+      setError(errorText(e));
+    }
   }
 
-  async function remove() {
+  function remove() {
     if (!product || !confirm(`Delete "${product.name_en}"? Past orders keep their item names.`)) return;
-    const { error } = await supabase.from("products").delete().eq("id", product.id);
-    if (error) return setError(error.message);
     router.push("/admin/products");
-    router.refresh();
+    mutate((db) => { db.products = db.products.filter((p) => p.id !== product.id); });
   }
 
   const text = (k: keyof typeof f, label: string, rtl = false, area = false) => (

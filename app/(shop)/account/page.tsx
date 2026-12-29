@@ -1,10 +1,11 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/supabase/server";
+"use client";
+import { useApp } from "@/components/Providers";
+import { useUser } from "@/lib/guard";
 import AccountForms from "./AccountForms";
 
-export default async function AccountPage() {
-  const { supabase, user, profile } = await getSession();
-  if (!user || !profile) redirect("/login?next=/account");
-  const { data: addresses } = await supabase.from("addresses").select("*").eq("user_id", user.id).order("created_at");
-  return <AccountForms profile={profile} addresses={addresses ?? []} />;
+export default function AccountPage() {
+  const { db } = useApp();
+  const me = useUser("/account");
+  if (!me) return null;
+  return <AccountForms key={me.id} profile={me} addresses={db.addresses.filter((a) => a.user_id === me.id)} />;
 }

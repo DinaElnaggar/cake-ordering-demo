@@ -1,41 +1,40 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useApp } from "@/components/Providers";
-import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/supabase/server";
-
-const normalizePhone = (raw: string) => raw.replace(/[^\d]/g, "");
-
-type Address = { id: string; label: string | null; address: string; city: string; phone: string };
+import { isPhone, normalizePhone, phoneTaken } from "@/lib/accounts";
+import type { Address, Profile } from "@/lib/db";
+import { errorText, mutate } from "@/lib/store";
 
 export default function AccountForms({ profile, addresses }: { profile: Profile; addresses: Address[] }) {
   const { t } = useApp();
-  const router = useRouter();
-  const supabase = createClient();
-  const [form, setForm] = useState({ full_name: profile.full_name ?? "", phone: profile.phone ?? "" });
+  const [form, setForm] = useState({ full_name: profile.full_name, phone: profile.phone });
   const [addr, setAddr] = useState({ label: "", address: "", city: "", phone: "" });
   const [msg, setMsg] = useState("");
 
-  async function saveProfile(e: React.FormEvent) {
+  function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     const phone = normalizePhone(form.phone);
-    if (!/^\d{8,15}$/.test(phone)) return setMsg(t.err.invalidPhone);
-    const { error } = await supabase.from("profiles").update({ ...form, phone }).eq("id", profile.id);
-    // 23505 = unique violation on profiles.phone
-    setMsg(error ? (error.code === "23505" ? t.err.phoneTaken : error.message) : t.saved);
+    if (!isPhone(phone)) return setMsg(t.err.invalidPhone);
+    try {
+      mutate((db) => {
+        if (phoneTaken(db, phone, profile.id)) throw new Error(t.err.phoneTaken);
+        Object.assign(db.profiles.find((p) => p.id === profile.id)!, { ...form, phone });
+      });
+      setMsg(t.saved);
+    } catch (e) {
+      setMsg(errorText(e));
+    }
   }
-  async function addAddress(e: React.FormEvent) {
+  function addAddress(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.from("addresses").insert(addr);
-    if (error) return setMsg(error.message);
+    try {
+      mutate((db) => db.addresses.push({ ...addr, id: crypto.randomUUID(), user_id: profile.id }));
+    } catch (e) {
+      return setMsg(errorText(e));
+    }
     setAddr({ label: "", address: "", city: "", phone: "" });
-    router.refresh();
   }
-  async function remove(id: string) {
-    await supabase.from("addresses").delete().eq("id", id);
-    router.refresh();
-  }
+  const remove = (id: string) => mutate((db) => { db.addresses = db.addresses.filter((a) => a.id !== id); });
 
   return (
     <div className="grid gap-6 md:grid-cols-2">

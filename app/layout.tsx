@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
 import "./globals.css";
-import { getT } from "@/lib/i18n";
 import DemoBanner from "@/components/DemoBanner";
 import { Providers } from "@/components/Providers";
 
@@ -12,12 +11,11 @@ export const metadata: Metadata = {
   description: "Live demo of a cake ordering website with admin dashboard.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { lang } = await getT();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`${cairo.variable} h-full antialiased`}>
+    <html lang="en" dir="ltr" suppressHydrationWarning className={`${cairo.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <Providers lang={lang}>
+        <Providers>
           <DemoBanner />
           {children}
         </Providers>

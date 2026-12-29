@@ -1,10 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useApp } from "@/components/Providers";
+import type { Product, Size } from "@/lib/db";
 import { money, tr } from "@/lib/dict";
-
-type Size = { id: number; label_en: string; label_ar: string; price: number; units: number };
-type Product = { id: number; name_en: string; name_ar: string; image_url: string | null; stock: number };
 
 export default function AddToCart({ product, sizes }: { product: Product; sizes: Size[] }) {
   const { lang, t, cart, setCart } = useApp();
@@ -13,7 +11,7 @@ export default function AddToCart({ product, sizes }: { product: Product; sizes:
   const [qty, setQty] = useState(1);
   const [done, setDone] = useState(false);
   const size = sizes.find((s) => s.id === sizeId)!;
-  // The cart may already hold some of this product; the database has the final say at checkout.
+  // The cart may already hold some of this product; placeOrder has the final say at checkout.
   const inCart = cart.filter((i) => i.product_id === product.id).reduce((n, i) => n + i.qty * (i.units ?? 1), 0);
   const left = product.stock - inCart; // pieces still available
   const maxQty = Math.max(0, Math.min(20, Math.floor(left / size.units)));

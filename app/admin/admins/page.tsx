@@ -1,9 +1,13 @@
-import { requireAdmin } from "@/lib/admin";
+"use client";
+import { useApp } from "@/components/Providers";
+import { useAdmin } from "@/lib/guard";
 import { AddAdminForm, AdminRow } from "./AdminForms";
 
-export default async function AdminRoles() {
-  const { supabase, profile } = await requireAdmin(true);
-  const { data } = await supabase.from("profiles").select("id, email, full_name, phone, role").in("role", ["owner", "staff"]).order("role").order("full_name");
+export default function AdminRoles() {
+  const { db } = useApp();
+  const me = useAdmin(true);
+  if (!me) return null;
+  const admins = db.profiles.filter((p) => p.role !== "customer").sort((a, b) => a.role.localeCompare(b.role) || a.full_name.localeCompare(b.full_name));
   return (
     <div className="max-w-4xl space-y-4">
       <h1 className="text-2xl font-bold">Admins</h1>
@@ -12,7 +16,7 @@ export default async function AdminRoles() {
         <p><b>Order staff:</b> orders (status, cash collected, print sheet) and the customer list.</p>
       </div>
       <div className="card space-y-3">
-        {data?.map((u) => <AdminRow key={u.id} admin={u} isMe={u.id === profile.id} />)}
+        {admins.map((u) => <AdminRow key={u.id} admin={u} isMe={u.id === me.id} />)}
       </div>
       <AddAdminForm />
     </div>

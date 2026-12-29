@@ -1,15 +1,23 @@
-import { notFound, redirect } from "next/navigation";
-import { getSession } from "@/lib/supabase/server";
+"use client";
+import { useEffect } from "react";
+import { notFound, useRouter, useSearchParams } from "next/navigation";
+import { useApp } from "@/components/Providers";
+import { useUser } from "@/lib/guard";
 import PayButtons from "./PayButtons";
 
 // Stand-in for the payment provider's hosted page (Paymob in the real system).
-export default async function PayPage({ params }: PageProps<"/pay/[orderId]">) {
-  const { orderId } = await params;
-  const { supabase, user } = await getSession();
-  if (!user) redirect("/login");
-  const { data: order } = await supabase.from("orders").select("id, number, total, payment_method, payment_status").eq("id", orderId).single();
-  if (!order || order.payment_method !== "card") notFound();
-  if (order.payment_status === "paid") redirect(`/orders/${order.id}`);
+export default function PayPage() {
+  const id = useSearchParams().get("id");
+  const { db } = useApp();
+  const router = useRouter();
+  const me = useUser(`/pay?id=${id}`);
+  const order = db.orders.find((o) => o.id === id && o.user_id === me?.id && o.payment_method === "card");
+  const paid = order?.payment_status === "paid";
+  useEffect(() => {
+    if (paid) router.replace(`/orders/view?id=${id}`);
+  }, [paid, id, router]);
+  if (!me || paid) return null;
+  if (!order) notFound();
 
   return (
     <main className="flex flex-1 items-center justify-center bg-slate-100 p-4" dir="ltr">
@@ -27,7 +35,7 @@ export default async function PayPage({ params }: PageProps<"/pay/[orderId]">) {
             <span>Merchant: Sweet Layers</span>
             <span>Order #{order.number}</span>
           </div>
-          <div className="text-3xl font-bold">{Number(order.total).toLocaleString()} EGP</div>
+          <div className="text-3xl font-bold">{order.total.toLocaleString()} EGP</div>
           <div className="space-y-2 opacity-70">
             <input className="input" disabled value="4242 4242 4242 4242" aria-label="Card number (demo)" />
             <div className="grid grid-cols-2 gap-2">
@@ -36,7 +44,7 @@ export default async function PayPage({ params }: PageProps<"/pay/[orderId]">) {
             </div>
           </div>
           {order.payment_status === "failed" && <p className="text-sm font-semibold text-red-700">The last attempt failed. Try again.</p>}
-          <PayButtons orderId={order.id} total={Number(order.total)} />
+          <PayButtons orderId={order.id} total={order.total} />
         </div>
       </div>
     </main>

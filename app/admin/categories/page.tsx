@@ -1,13 +1,16 @@
-import { requireAdmin } from "@/lib/admin";
+"use client";
+import { useApp } from "@/components/Providers";
+import { useAdmin } from "@/lib/guard";
 import CategoryEditor from "./CategoryEditor";
 
-export default async function AdminCategories() {
-  const { supabase } = await requireAdmin(true);
-  const { data } = await supabase.from("categories").select("*, products(count)").order("sort");
+export default function AdminCategories() {
+  const { db } = useApp();
+  if (!useAdmin(true)) return null;
   return (
     <div className="max-w-2xl space-y-4">
       <h1 className="text-2xl font-bold">Categories</h1>
-      <CategoryEditor categories={data ?? []} />
+      {/* The editor copies the rows into its own state, so start over when one is added or deleted. */}
+      <CategoryEditor key={db.categories.map((c) => c.id).join()} />
     </div>
   );
 }

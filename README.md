@@ -1,69 +1,61 @@
 # Sweet Layers: cake ordering demo
 
 Live demo for the "Cake Ordering Website" technical offer: customer website plus admin dashboard.
-Next.js on Vercel, Supabase for login, database, photos and live updates.
+Next.js exported as a static site for GitHub Pages. No server and no database: the sample shop, accounts and orders live in each visitor's browser (`localStorage`).
+
+What that means when you show it:
+- Every browser has its own copy of the shop. An order placed on your phone does **not** appear on your laptop.
+- Two tabs or windows of the **same** browser share the shop and update live, and each can be logged in as someone else.
+- Clearing the browser's site data starts again from the sample data.
 
 What is simulated in the demo (real in the delivered product):
+- **Accounts, orders and stock**: kept in the browser instead of a database (rules in [lib/db.ts](lib/db.ts), storage in [lib/store.ts](lib/store.ts)).
 - **Card payment**: the "DemoPay" page stands in for Paymob's hosted payment page.
 - **Emails**: saved to an **Email outbox** page instead of being sent.
 - **Demo strip** (dark bar at the top): one-click logins, outbox link, language switch.
 
-## Setup (one time, ~15 minutes)
+The earlier Supabase version is in the git history, at commit `8bae1e5`.
 
-### 1. Supabase
-1. Create a new project at supabase.com (free tier, region close to Egypt, e.g. Frankfurt).
-2. **SQL Editor** → paste all of [supabase/schema.sql](supabase/schema.sql) → Run. This creates the tables and loads the sample cakes.
-3. **Authentication → Sign In / Providers → Email**: keep Email **on**, turn **off** "Confirm email".
-   (Customers sign up with a phone number; email is optional. No SMS provider is needed: accounts are created on the server.)
-4. **Project Settings → API**: copy the Project URL, the anon (publishable) key and the service_role (secret) key.
-
-### 2. Local
-```bash
-cp .env.example .env.local
-```
-Fill in `.env.local` with the three values and choose a `DEMO_PASSWORD`. Then:
+## Run locally
 ```bash
 npm install
 ```
 ```bash
-node --env-file=.env.local scripts/create-demo-users.mjs
-```
-This creates the three demo accounts, loads sample orders and runs a self-check. Then:
-```bash
 npm run dev
 ```
-Open http://localhost:3000.
+Open http://localhost:3000. `npm test` checks the ordering rules (prices, stock, cancelling).
 
-### 3. Vercel
-1. Push this folder to a GitHub repository, then **Add New → Project** in Vercel and import it.
-2. Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_PASSWORD`.
-   The service role key is used only on the server (phone sign-up, phone login, managing admins). The Supabase Vercel integration adds it for you.
-3. Deploy.
+## Build for GitHub Pages
+```bash
+NEXT_PUBLIC_BASE_PATH=/cake-ordering-demo npm run build
+```
+The site is written to `out/`. The base path must be the name of the repository that serves it.
 
 ## Demo accounts
-| Button in demo strip | Email | Can do |
-|---|---|---|
-| Customer | customer@sweetlayers.demo | Shop, orders, account |
-| Owner (admin) | owner@sweetlayers.demo | Everything, incl. products, roles, reset |
-| Order staff | staff@sweetlayers.demo | Orders and customers only |
+Log in with the buttons in the demo strip (these three have no password):
 
-All use `DEMO_PASSWORD`. Visitors can also register their own account.
+| Button | Can do |
+|---|---|
+| Customer | Shop, orders, account |
+| Owner (admin) | Everything, incl. products, roles, reset |
+| Order staff | Orders and customers only |
+
+Visitors can also register their own account in their browser.
 
 ## 5-minute meeting script
 1. **Shop** (Customer): browse categories, switch to **العربية** to show the right-to-left layout, switch back.
 2. Open a cake → choose **size** (price changes) → type **text on cake** → add to cart.
 3. Checkout → saved address, **delivery date + time slot**, notes → **Cash on delivery** → place order.
-4. Second browser window (or phone) logged in as **Owner** on the dashboard: the order pops in **live**.
+4. Second window of the **same browser**, logged in as **Owner** on the dashboard (open it before placing the order): the order pops in **live**.
 5. Owner: open the order → **Confirmed** → **Sent for preparation** → **Print warehouse sheet** (Save as PDF).
 6. Customer window: **My orders** shows the new status; **Email outbox** shows the confirmation, admin alert and status emails.
 7. Place a second order with **Card** → DemoPay → show **declined card**, then pay successfully.
 8. Owner: **Products** → edit a price and stock, add a pack option (e.g. Box of 8 = 8 pieces), hide a cake, upload a photo; **Admins** → add an order-staff member.
 9. Log in as **Order staff** → Products is not available: role-based access.
-10. Before sending the link to the client: Owner → **Reset demo data**.
+10. Afterwards: Owner → **Reset demo data** to start clean next time.
 
 ## Reset
-Dashboard sidebar (Owner) → **Reset demo data**: removes visitor accounts and orders and restores the sample catalogue.
-Re-running `schema.sql` also works; it keeps the demo accounts.
+Dashboard sidebar (Owner) → **Reset demo data**: removes accounts and orders made in this browser and restores the sample catalogue.
 
 ## Not in the demo
 Excel export, real emails, email verification and password reset, Paymob sandbox, SMS, discount codes, mobile apps, warehouse integration. Admin dashboard is English only; the customer website is English and Arabic.

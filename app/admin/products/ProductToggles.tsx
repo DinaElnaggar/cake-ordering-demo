@@ -1,15 +1,9 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { mutate } from "@/lib/store";
 
 export default function ProductToggles({ id, hidden }: { id: number; hidden: boolean }) {
-  const router = useRouter();
-  async function set(change: Record<string, boolean>) {
-    const { error } = await createClient().from("products").update(change).eq("id", id);
-    if (error) alert(error.message);
-    router.refresh();
-  }
+  const toggle = () => mutate((db) => { db.products.find((p) => p.id === id)!.is_hidden = !hidden; });
   return (
-    <button className="btn-outline btn-sm" onClick={() => set({ is_hidden: !hidden })}>{hidden ? "Show" : "Hide"}</button>
+    <button className="btn-outline btn-sm" onClick={toggle}>{hidden ? "Show" : "Hide"}</button>
   );
 }

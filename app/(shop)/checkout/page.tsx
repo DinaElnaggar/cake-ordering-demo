@@ -1,10 +1,11 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/supabase/server";
+"use client";
+import { useApp } from "@/components/Providers";
+import { useUser } from "@/lib/guard";
 import CheckoutForm from "./CheckoutForm";
 
-export default async function CheckoutPage() {
-  const { supabase, user, profile } = await getSession();
-  if (!user) redirect("/login?next=/checkout");
-  const { data: addresses } = await supabase.from("addresses").select("*").order("created_at");
-  return <CheckoutForm addresses={addresses ?? []} phone={profile?.phone ?? ""} />;
+export default function CheckoutPage() {
+  const { db } = useApp();
+  const me = useUser("/checkout");
+  if (!me) return null;
+  return <CheckoutForm userId={me.id} addresses={db.addresses.filter((a) => a.user_id === me.id)} phone={me.phone} />;
 }

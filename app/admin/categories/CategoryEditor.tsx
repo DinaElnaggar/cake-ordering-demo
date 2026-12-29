@@ -1,18 +1,23 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useApp } from "@/components/Providers";
+import { nextId, type Db } from "@/lib/db";
+import { errorText, mutate } from "@/lib/store";
 
-type Cat = { id: number; name_en: string; name_ar: string; sort: number; products: { count: number }[] };
-
-export default function CategoryEditor({ categories }: { categories: Cat[] }) {
-  const router = useRouter();
-  const supabase = createClient();
-  const [rows, setRows] = useState(categories);
+export default function CategoryEditor() {
+  const { db } = useApp();
+  const [rows, setRows] = useState(db.categories);
   const [add, setAdd] = useState({ name_en: "", name_ar: "" });
   const [error, setError] = useState("");
 
-  const done = (e: { error: { message: string } | null }) => (e.error ? setError(e.error.message) : router.refresh());
+  const save = (change: (db: Db) => void) => {
+    try {
+      mutate(change);
+      setError("");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   return (
     <div className="card space-y-3">
@@ -20,16 +25,19 @@ export default function CategoryEditor({ categories }: { categories: Cat[] }) {
         <div key={c.id} className="flex flex-wrap items-center gap-2">
           <input className="input w-48 flex-1" value={c.name_en} aria-label="Name (English)" onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, name_en: e.target.value } : r)))} />
           <input className="input w-48 flex-1" dir="rtl" value={c.name_ar} aria-label="Name (Arabic)" onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, name_ar: e.target.value } : r)))} />
-          <span className="w-20 text-xs text-stone-500">{c.products[0]?.count ?? 0} products</span>
-          <button className="btn-outline btn-sm" onClick={async () => done(await supabase.from("categories").update({ name_en: c.name_en, name_ar: c.name_ar }).eq("id", c.id))}>Save</button>
-          <button className="cursor-pointer text-sm text-red-700" onClick={async () => {
-            if (confirm(`Delete "${c.name_en}"? Its products stay but lose their category.`)) done(await supabase.from("categories").delete().eq("id", c.id));
+          <span className="w-20 text-xs text-stone-500">{db.products.filter((p) => p.category_id === c.id).length} products</span>
+          <button className="btn-outline btn-sm" onClick={() => save((d) => { d.categories = d.categories.map((x) => (x.id === c.id ? c : x)); })}>Save</button>
+          <button className="cursor-pointer text-sm text-red-700" onClick={() => {
+            if (confirm(`Delete "${c.name_en}"? Its products stay but lose their category.`)) save((d) => {
+              d.categories = d.categories.filter((x) => x.id !== c.id);
+              d.products.forEach((p) => { if (p.category_id === c.id) p.category_id = null; });
+            });
           }}>Delete</button>
         </div>
       ))}
-      <form className="flex flex-wrap gap-2 border-t pt-3" onSubmit={async (e) => {
+      <form className="flex flex-wrap gap-2 border-t pt-3" onSubmit={(e) => {
         e.preventDefault();
-        done(await supabase.from("categories").insert({ ...add, sort: rows.length + 1 }));
+        save((d) => d.categories.push({ ...add, id: nextId(d), sort: d.categories.length + 1 }));
         setAdd({ name_en: "", name_ar: "" });
       }}>
         <input className="input flex-1" required placeholder="New category (English)" value={add.name_en} onChange={(e) => setAdd({ ...add, name_en: e.target.value })} />

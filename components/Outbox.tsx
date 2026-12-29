@@ -1,16 +1,18 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+"use client";
+import { useApp } from "./Providers";
 
-// Demo stand-in for the email provider: lists what would have been emailed. RLS limits customers to their own.
-export default async function Outbox({ supabase, title, hint, empty }: { supabase: SupabaseClient; title: string; hint: string; empty: string }) {
-  const { data: emails } = await supabase.from("outbox").select("*").order("created_at", { ascending: false }).limit(100);
+// Demo stand-in for the email provider: lists what would have been emailed. Customers only see their own.
+export default function Outbox({ title, hint, empty }: { title: string; hint: string; empty: string }) {
+  const { db, me } = useApp();
+  const emails = db.outbox.filter((m) => me && (me.role !== "customer" || m.to_email === me.email)).reverse().slice(0, 100);
   return (
     <div className="space-y-4" dir="ltr">
       <div>
         <h1 className="text-2xl font-bold">📧 {title}</h1>
         <p className="text-sm text-stone-500">{hint}</p>
       </div>
-      {!emails?.length && <p className="card">{empty}</p>}
-      {emails?.map((m) => (
+      {!emails.length && <p className="card">{empty}</p>}
+      {emails.map((m) => (
         <details key={m.id} className="card p-0">
           <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
             <b>{m.subject}</b>

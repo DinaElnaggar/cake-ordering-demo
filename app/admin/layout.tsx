@@ -1,9 +1,10 @@
+"use client";
 import Link from "next/link";
-import { getSession } from "@/lib/supabase/server";
-import { logout, resetDemo } from "@/app/actions";
+import { useApp } from "@/components/Providers";
+import { resetDemo, switchUser } from "@/lib/store";
 
-export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const { profile } = await getSession();
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { me: profile } = useApp();
   const owner = profile?.role === "owner";
   const links: [string, string, boolean][] = [
     ["/admin", "📋 Orders", true],
@@ -28,13 +29,13 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Link key={href} href={href} className="rounded-lg px-3 py-2 font-semibold hover:bg-stone-100">{label}</Link>
           ))}
           <Link href="/" className="rounded-lg px-3 py-2 text-stone-500 hover:bg-stone-100">↗ View website</Link>
-          {profile && <form action={logout}><button className="w-full cursor-pointer rounded-lg px-3 py-2 text-start text-stone-500 hover:bg-stone-100">Log out</button></form>}
+          {profile && <button onClick={() => switchUser("", "/")} className=" cursor-pointer rounded-lg px-3 py-2 text-start text-stone-500 hover:bg-stone-100">Log out</button>}
         </nav>
         {owner && (
-          <form action={resetDemo} className="mt-6 border-t pt-4">
-            <button className="btn-outline btn-sm w-full">↺ Reset demo data</button>
-            <p className="mt-1 text-xs text-stone-400">Deletes visitor accounts and orders, restores sample data.</p>
-          </form>
+          <div className="mt-6 border-t pt-4">
+            <button onClick={resetDemo} className="btn-outline btn-sm w-full">↺ Reset demo data</button>
+            <p className="mt-1 text-xs text-stone-400">Deletes accounts and orders made in this browser, restores sample data.</p>
+          </div>
         )}
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>

@@ -1,21 +1,26 @@
+"use client";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin";
-import { money, STATUSES } from "@/lib/dict";
+import { useSearchParams } from "next/navigation";
+import { useApp } from "@/components/Providers";
+import { useAdmin } from "@/lib/guard";
+import { dict, money, STATUSES } from "@/lib/dict";
 import { PayBadge, StatusBadge } from "@/components/Badges";
 import LiveOrders from "./LiveOrders";
 import PrintSelected from "./PrintSelected";
 
-export default async function AdminOrders({ searchParams }: PageProps<"/admin">) {
-  const { status, pay, q } = await searchParams;
-  const { supabase, t } = await requireAdmin();
-  let query = supabase.from("orders").select("*, profiles(full_name, email)").order("created_at", { ascending: false });
-  if (typeof status === "string" && status) query = query.eq("status", status);
-  if (typeof pay === "string" && pay) query = query.eq("payment_status", pay);
-  const { data } = await query;
-  // shortcut: search filters in memory, fine for demo volumes; move to SQL (ilike / full-text) for production.
-  const term = typeof q === "string" ? q.trim().toLowerCase() : "";
-  const orders = (data ?? []).filter((o) =>
-    !term || String(o.number).includes(term) || `${o.profiles?.full_name} ${o.profiles?.email} ${o.phone}`.toLowerCase().includes(term));
+export default function AdminOrders() {
+  const params = useSearchParams();
+  const { db } = useApp();
+  const t = dict.en; // the dashboard is English only
+  if (!useAdmin()) return null;
+  const status = params.get("status") ?? "";
+  const pay = params.get("pay") ?? "";
+  const term = (params.get("q") ?? "").trim().toLowerCase();
+  const orders = db.orders
+    .map((o) => ({ ...o, customer: db.profiles.find((p) => p.id === o.user_id) }))
+    .filter((o) => (!status || o.status === status) && (!pay || o.payment_status === pay)
+      && (!term || String(o.number).includes(term) || `${o.customer?.full_name} ${o.customer?.email} ${o.phone}`.toLowerCase().includes(term)))
+    .reverse();
 
   return (
     <div className="space-y-4">
@@ -26,11 +31,11 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin">)
       </div>
       <form className="card flex flex-wrap items-end gap-3 p-3">
         <input name="q" defaultValue={term} placeholder="Search # / name / email / phone" className="input max-w-xs" />
-        <select name="status" defaultValue={typeof status === "string" ? status : ""} className="input w-auto">
+        <select name="status" defaultValue={status} className="input w-auto">
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{t.st[s]}</option>)}
         </select>
-        <select name="pay" defaultValue={typeof pay === "string" ? pay : ""} className="input w-auto">
+        <select name="pay" defaultValue={pay} className="input w-auto">
           <option value="">All payments</option>
           {(["unpaid", "paid", "failed"] as const).map((s) => <option key={s} value={s}>{t.ps[s]}</option>)}
         </select>
@@ -46,11 +51,11 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin">)
             {orders.map((o) => (
               <tr key={o.id} className="hover:bg-stone-50">
                 <td className="td"><input type="checkbox" name="print" value={o.id} aria-label={`Select order ${o.number}`} form="print-form" /></td>
-                <td className="td"><Link href={`/admin/orders/${o.id}`} className="font-bold text-brand">#{o.number}</Link></td>
-                <td className="td">{o.profiles?.full_name || "—"}<div className="text-xs text-stone-500">{o.profiles?.email ?? o.phone}</div></td>
+                <td className="td"><Link href={`/admin/orders/view?id=${o.id}`} className="font-bold text-brand">#{o.number}</Link></td>
+                <td className="td">{o.customer?.full_name || "—"}<div className="text-xs text-stone-500">{o.customer?.email ?? o.phone}</div></td>
                 <td className="td">{o.delivery_date}<div className="text-xs text-stone-500">{o.time_slot}</div></td>
                 <td className="td"><StatusBadge s={o.status} t={t} /></td>
-                <td className="td"><PayBadge s={o.payment_status} t={t} /> <span className="text-xs text-stone-500">{t.pm[o.payment_method as "cod" | "card"]}</span></td>
+                <td className="td"><PayBadge s={o.payment_status} t={t} /> <span className="text-xs text-stone-500">{t.pm[o.payment_method]}</span></td>
                 <td className="td text-end font-semibold">{money(o.total, "en")}</td>
               </tr>
             ))}
