@@ -40,7 +40,7 @@ Use the links in the demo strip (no password): **Approved trader** opens the who
 2. **Products**: search, pick a category, open a product. Prices are hidden from visitors.
 3. **Order wholesale** → **Request an account** → "under review".
 4. **Dashboard** → **Traders** → open the request → **Approve account**.
-5. **Approved trader**: add cartons (the minimum order is 3,000 EGP), review, submit.
+5. **Approved trader**: add cartons, review, submit.
 6. **Dashboard**: the order is under **New orders**. Confirm it, move it to **Out for delivery**, mark cash collected.
 7. **WhatsApp messages** shows what the trader would receive.
 

@@ -1,6 +1,6 @@
 // Self-check of the ordering rules:  npm test
 import assert from "node:assert/strict";
-import { addDays, MIN_ORDER, placeOrder, seed, updateOrder } from "../lib/db.ts";
+import { addDays, placeOrder, seed, updateOrder } from "../lib/db.ts";
 
 const order = (items, extra) => ({ items, method: "cod", date: addDays(2), slot: "16:00-19:00", address: "Test St", phone: "0100", notes: "", ...extra });
 const db = seed();
@@ -31,7 +31,7 @@ const rejects = (items, error, user = "customer", extra) => assert.throws(() => 
 rejects([line(10, 200), line(10, 200)], /Not enough stock/);
 rejects([line(10, 501)], /Invalid quantity/);
 rejects([line(10, 1.5)], /Invalid quantity/);
-rejects([line(10, Math.ceil(MIN_ORDER / 540) - 1)], /minimum order/);
+assert.ok(placeOrder(seed(), "customer", order([line(10, 1)])), "one carton is enough to order");
 rejects([line(10, 10)], /Delivery date/, "customer", { date: addDays(0) });
 rejects([line(10, 10)], /sign in/, "nobody");
 

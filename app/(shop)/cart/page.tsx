@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useApp } from "@/components/Providers";
-import { MAX_CARTONS, MIN_ORDER } from "@/lib/db";
+import { MAX_CARTONS } from "@/lib/db";
 import { money, tr } from "@/lib/dict";
 
 export default function CartPage() {
@@ -42,9 +42,7 @@ export default function CartPage() {
         </ul>
         <aside className="space-y-6">
           <p className="flex flex-wrap justify-between gap-3 text-2xl font-semibold"><span>{t.total}</span><span className="tabular-nums">{money(total, lang)}</span></p>
-          {total < MIN_ORDER
-            ? <p className="error">{t.minOrder.replace("%n", money(MIN_ORDER, lang)).replace("%m", money(MIN_ORDER - total, lang))}</p>
-            : <Link href="/checkout" className="btn w-full">{t.checkout}</Link>}
+          <Link href="/checkout" className="btn w-full">{t.checkout}</Link>
           <Link href="/wholesale" className="link inline-block">{t.openCatalog}</Link>
         </aside>
       </div>

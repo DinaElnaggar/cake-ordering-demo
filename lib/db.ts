@@ -34,7 +34,6 @@ export type Db = {
 };
 
 export const MAX_CARTONS = 500;
-export const MIN_ORDER = 3000; // EGP; sample value until the business sets its own
 
 export const nextId = (db: Db) => ++db.lastId;
 
@@ -72,7 +71,6 @@ export function placeOrder(db: Db, userId: string, o: NewOrder): string {
     };
   });
   const total = items.reduce((n, i) => n + i.unit_price * i.qty, 0);
-  if (total < MIN_ORDER) throw new Error(`The minimum order is ${MIN_ORDER} EGP`);
   const order: Order = {
     id: crypto.randomUUID(), number: ++db.lastOrderNumber, user_id: userId, status: "received",
     payment_method: o.method, payment_status: "unpaid", delivery_date: o.date, time_slot: o.slot,

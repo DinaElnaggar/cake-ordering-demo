@@ -3,8 +3,7 @@ import Link from "next/link";
 import AddToCart from "@/components/AddToCart";
 import CatalogFilter from "@/components/CatalogFilter";
 import { useApp } from "@/components/Providers";
-import { MIN_ORDER } from "@/lib/db";
-import { money, tr } from "@/lib/dict";
+import { tr } from "@/lib/dict";
 
 export default function WholesalePage() {
   const { lang, t, me } = useApp();
@@ -28,7 +27,7 @@ export default function WholesalePage() {
   return (
     <div className="wrap py-12 md:py-20">
       <h1 className="h-page">{t.orderWholesale}</h1>
-      <p className="muted mt-4 mb-10 text-lg">{t.catalogText.replace("%n", money(MIN_ORDER, lang))}</p>
+      <p className="muted mt-4 mb-10 text-lg">{t.catalogText}</p>
       <CatalogFilter>
         {(products) => (
           <ul className="line border-t">
