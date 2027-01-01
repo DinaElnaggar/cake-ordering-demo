@@ -1,4 +1,4 @@
-:HL["/cake-ordering-demo/_next/static/chunks/39j6u59rz3-_1.css","style"]
+:HL["/cake-ordering-demo/_next/static/chunks/2zalwx2jnqo1h.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"Jd7YAZ-MDx4wCARGLhBzl","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"stPyXj3ofIkbuMteaWmFC","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
