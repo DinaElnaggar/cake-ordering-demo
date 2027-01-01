@@ -5,17 +5,15 @@ import type { Db, Profile } from "@/lib/db";
 import { getSnapshot, subscribe } from "@/lib/store";
 
 export type CartItem = {
-  key: string; // size id + cake text, so the same cake with different text is a separate line
   size_id: number;
   product_id: number;
   qty: number;
-  cake_text: string;
   name_en: string;
   name_ar: string;
   size_en: string;
   size_ar: string;
   price: number; // display only; placeOrder recomputes the real price
-  units?: number; // pieces per item (packs); missing in carts saved before packs existed
+  units: number; // stock units per item
   image_url: string | null;
 };
 
@@ -28,7 +26,7 @@ type Ctx = {
   setCart: (items: CartItem[]) => void;
 };
 
-const CART = "sweet-layers-cart";
+const CART = "mazaq-cart";
 const AppContext = createContext<Ctx | null>(null);
 
 export function Providers({ children }: { children: React.ReactNode }) {

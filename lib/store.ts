@@ -3,9 +3,9 @@ import type { Lang } from "./dict";
 
 // Keeps the demo data in localStorage and tells React about changes, including changes made in other tabs.
 // The logged-in user is per tab (sessionStorage), so one window can be the customer and another the owner.
-const DB = "sweet-layers-db-v1";
-const LANG = "sweet-layers-lang";
-const USER = "sweet-layers-user";
+const DB = "mazaq-db-v1";
+const LANG = "mazaq-lang";
+const USER = "mazaq-user";
 
 export type Snapshot = { db: Db; lang: Lang; userId: string };
 

@@ -25,9 +25,9 @@ export default function CategoryEditor() {
         <div key={c.id} className="flex flex-wrap items-center gap-2">
           <input className="input w-48 flex-1" value={c.name_en} aria-label="Name (English)" onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, name_en: e.target.value } : r)))} />
           <input className="input w-48 flex-1" dir="rtl" value={c.name_ar} aria-label="Name (Arabic)" onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, name_ar: e.target.value } : r)))} />
-          <span className="w-20 text-xs text-stone-500">{db.products.filter((p) => p.category_id === c.id).length} products</span>
+          <span className="w-20 text-sm text-muted">{db.products.filter((p) => p.category_id === c.id).length} products</span>
           <button className="btn-outline btn-sm" onClick={() => save((d) => { d.categories = d.categories.map((x) => (x.id === c.id ? c : x)); })}>Save</button>
-          <button className="cursor-pointer text-sm text-red-700" onClick={() => {
+          <button className="link text-sm" onClick={() => {
             if (confirm(`Delete "${c.name_en}"? Its products stay but lose their category.`)) save((d) => {
               d.categories = d.categories.filter((x) => x.id !== c.id);
               d.products.forEach((p) => { if (p.category_id === c.id) p.category_id = null; });
@@ -44,7 +44,7 @@ export default function CategoryEditor() {
         <input className="input flex-1" required dir="rtl" placeholder="اسم القسم" value={add.name_ar} onChange={(e) => setAdd({ ...add, name_ar: e.target.value })} />
         <button className="btn">Add</button>
       </form>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }

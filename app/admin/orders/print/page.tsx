@@ -13,20 +13,20 @@ export default function PrintSheet() {
 
   return (
     <div className="bg-white">
-      <div className="no-print mb-6 flex items-center gap-3 rounded-xl bg-amber-50 p-4">
+      <div className="no-print mb-6 flex items-center gap-3 rounded-lg bg-tint p-4">
         <span>{orders.length} order sheet(s). Use <b>Save as PDF</b> in the print dialog to send to the warehouse.</span>
         <PrintButton />
       </div>
       {!orders.length && <p>Select orders on the orders page first.</p>}
       {orders.map((o) => (
-        <section key={o.id} className="mx-auto mb-10 max-w-3xl break-after-page border border-stone-300 p-8 text-sm">
+        <section key={o.id} className="mx-auto mb-10 max-w-3xl break-after-page border border-line p-8 text-sm">
           <div className="flex items-start justify-between border-b-2 border-ink pb-3">
             <div>
-              <div className="text-2xl font-bold">Sweet Layers</div>
+              <div className="text-2xl font-bold">Mazaq</div>
               <div>Warehouse order sheet</div>
             </div>
             <div className="text-end">
-              <div className="text-2xl font-bold">#{o.number}</div>
+              <div className="text-2xl font-bold">{o.number}</div>
               <div>Printed {new Date().toLocaleDateString("en-GB")}</div>
             </div>
           </div>
@@ -40,10 +40,10 @@ export default function PrintSheet() {
             </div>
           </div>
           <table className="w-full border-collapse">
-            <thead><tr className="border-b border-stone-400 text-start"><th className="py-1 text-start">Qty</th><th className="py-1 text-start">Item</th><th className="py-1 text-start">Size</th><th className="py-1 text-start">Note</th><th className="py-1 text-start">✓</th></tr></thead>
+            <thead><tr className="border-b border-ink text-start"><th className="py-1 text-start">Cartons</th><th className="py-1 text-start">Item</th><th className="py-1 text-start">Packaging</th><th className="py-1 text-start">Note</th><th className="py-1 text-start">✓</th></tr></thead>
             <tbody>
               {o.items.map((i) => (
-                <tr key={i.id} className="border-b border-stone-200">
+                <tr key={i.id} className="border-b border-line">
                   <td className="py-2 text-lg font-bold">{i.qty}</td>
                   <td className="py-2">{i.name_en}</td>
                   <td className="py-2">{i.size_en}</td>
@@ -54,9 +54,9 @@ export default function PrintSheet() {
             </tbody>
           </table>
           {o.notes && <p className="mt-4"><b>Notes:</b> {o.notes}</p>}
-          <div className="mt-10 grid grid-cols-2 gap-8 text-stone-500">
-            <div className="border-t border-stone-400 pt-1">Prepared by</div>
-            <div className="border-t border-stone-400 pt-1">Driver signature</div>
+          <div className="mt-10 grid grid-cols-2 gap-8 text-muted">
+            <div className="border-t border-ink pt-1">Prepared by</div>
+            <div className="border-t border-ink pt-1">Driver signature</div>
           </div>
         </section>
       ))}

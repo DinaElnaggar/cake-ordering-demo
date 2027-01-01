@@ -10,10 +10,10 @@ export default function AdminRoles() {
   const admins = db.profiles.filter((p) => p.role !== "customer").sort((a, b) => a.role.localeCompare(b.role) || a.full_name.localeCompare(b.full_name));
   return (
     <div className="max-w-4xl space-y-4">
-      <h1 className="text-2xl font-bold">Admins</h1>
-      <div className="card text-sm text-stone-600">
+      <h1 className="text-3xl md:text-4xl">Admins</h1>
+      <div className="card text-sm text-muted">
         <p><b>Owner:</b> everything, including products, categories and admins.</p>
-        <p><b>Order staff:</b> orders (status, cash collected, print sheet) and the customer list.</p>
+        <p><b>Order staff:</b> orders (status, cash collected, print sheet) and the trader list.</p>
       </div>
       <div className="card space-y-3">
         {admins.map((u) => <AdminRow key={u.id} admin={u} isMe={u.id === me.id} />)}

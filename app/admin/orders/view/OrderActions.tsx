@@ -24,11 +24,11 @@ export default function OrderActions({ id, status, paymentStatus, paymentMethod 
           className={s === status ? "btn btn-sm" : "btn-outline btn-sm"}>{dict.en.st[s]}</button>
       ))}
       {paymentMethod === "cod" && paymentStatus !== "paid" && (
-        <button onClick={() => update({ payment_status: "paid" })} className="btn btn-sm ms-auto bg-emerald-600 hover:bg-emerald-700">
-          💵 Mark cash collected
+        <button onClick={() => update({ payment_status: "paid" })} className="btn btn-sm ms-auto">
+          Mark cash collected
         </button>
       )}
-      {error && <p className="w-full text-sm text-red-700">{error}</p>}
+      {error && <p className="error w-full">{error}</p>}
     </div>
   );
 }

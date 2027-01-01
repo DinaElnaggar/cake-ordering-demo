@@ -5,7 +5,7 @@ import { BASE } from "@/lib/store";
 export default function PrintSelected() {
   return (
     <form id="print-form" action={`${BASE}/admin/orders/print/`} target="_blank" rel="opener" className="ms-auto">
-      <button className="btn-outline btn-sm">🖨️ Print selected for warehouse</button>
+      <button className="btn-outline btn-sm">Print selected for warehouse</button>
     </form>
   );
 }

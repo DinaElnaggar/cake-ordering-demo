@@ -28,7 +28,7 @@ export default function ProductForm({ categories, product }: { categories: Categ
     stock: product?.stock ?? 10,
   });
   const [sizes, setSizes] = useState<SizeRow[]>(
-    product?.sizes ?? [{ label_en: "Standard", label_ar: "عادي", price: 500, units: 1 }],
+    product?.sizes ?? [{ label_en: "12 packs per carton", label_ar: "12 عبوة في الكرتونة", price: 500, units: 1 }],
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ export default function ProductForm({ categories, product }: { categories: Categ
     if (!sizes.length) return setError("Add at least one size.");
     if (!Number.isInteger(f.stock) || f.stock < 0) return setError("Stock must be a whole number, 0 or more.");
     if (sizes.some((s) => !(Number(s.price) >= 0) || !s.label_en.trim())) return setError("Every option needs a name and a valid price.");
-    if (sizes.some((s) => !Number.isInteger(s.units) || s.units < 1 || s.units > 500)) return setError("Pieces must be a whole number from 1 to 500.");
+    if (sizes.some((s) => !Number.isInteger(s.units) || s.units < 1 || s.units > 500)) return setError("Cartons must be a whole number from 1 to 500.");
     try {
       mutate((db) => {
         // Kept options keep their id, because carts refer to it.
@@ -83,8 +83,8 @@ export default function ProductForm({ categories, product }: { categories: Categ
   );
 
   return (
-    <form onSubmit={save} className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold">{product ? `Edit: ${product.name_en}` : "New product"}</h1>
+    <form onSubmit={save} className="max-w-3xl space-y-8">
+      <h1 className="text-3xl md:text-4xl">{product ? `Edit: ${product.name_en}` : "New product"}</h1>
       <div className="card grid gap-4 sm:grid-cols-2">
         {text("name_en", "Name (English)")}
         {text("name_ar", "Name (Arabic)", true)}
@@ -97,40 +97,44 @@ export default function ProductForm({ categories, product }: { categories: Categ
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="stock">Stock (pieces available)</label>
+          <label className="label" htmlFor="stock">Stock (cartons available)</label>
           <input id="stock" type="number" min={0} step={1} className="input" required value={f.stock}
             onChange={(e) => setF({ ...f, stock: e.target.value === "" ? 0 : Math.floor(Number(e.target.value)) })} />
-          <p className="mt-1 text-xs text-stone-500">Counted in single pieces: a Box of 12 uses 12. Goes down with each order, back up if an order is cancelled. At 0 it shows as unavailable.</p>
+          <p className="mt-1 text-sm text-muted">Goes down with each order, back up if an order is cancelled. At 0 it shows as unavailable.</p>
         </div>
         <div>
           <label className="label" htmlFor="photo">Photo</label>
           <input id="photo" type="file" accept="image/*" className="text-sm" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {f.image_url && <img src={f.image_url} alt="" className="mt-2 h-24 w-24 rounded object-cover" />}
+          {f.image_url && <img src={f.image_url} alt="" className="mt-2 h-24 w-24 object-cover" />}
         </div>
       </div>
       <div className="card space-y-3">
-        <h2 className="font-bold">Options & prices (EGP)</h2>
-        <p className="text-sm text-stone-500">A size (Small, Large) or a pack (Single piece, Box of 12). <b>Pieces</b> = how many come in that option.</p>
-        <div className="grid grid-cols-[1fr_1fr_80px_110px_auto] gap-2 text-xs font-semibold text-stone-500">
-          <span>Name (English)</span><span>Name (Arabic)</span><span>Pieces</span><span>Price</span><span />
-        </div>
-        {sizes.map((s, i) => (
-          <div key={s.id ?? `new-${i}`} className="grid grid-cols-[1fr_1fr_80px_110px_auto] gap-2">
-            <input className="input" placeholder="e.g. Box of 12" value={s.label_en} onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, label_en: e.target.value } : x)))} />
-            <input className="input" dir="rtl" placeholder="مثال: علبة 12 قطعة" value={s.label_ar} onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, label_ar: e.target.value } : x)))} />
-            <input className="input" type="number" min={1} max={500} step={1} aria-label="Pieces" value={s.units}
-              onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, units: Math.floor(Number(e.target.value)) || 1 } : x)))} />
-            <input className="input" type="number" min={0} step="0.01" aria-label="Price" value={s.price} onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
-            <button type="button" className="cursor-pointer px-2 text-red-700" aria-label="Remove option" onClick={() => setSizes(sizes.filter((_, j) => j !== i))}>✕</button>
+        <h2 className="text-xl">Packaging and price (EGP)</h2>
+        <p className="text-sm text-muted">Describe what is in the carton. <b>Cartons</b> is how much stock one unit uses: 1, or more for a pallet.</p>
+        <div className="overflow-x-auto p-1">
+          <div className="min-w-[40rem] space-y-3">
+            <div className="grid grid-cols-[1fr_1fr_80px_110px_auto] gap-2 text-sm font-semibold text-muted">
+              <span>Name (English)</span><span>Name (Arabic)</span><span>Cartons</span><span>Price</span><span />
+            </div>
+            {sizes.map((s, i) => (
+              <div key={s.id ?? `new-${i}`} className="grid grid-cols-[1fr_1fr_80px_110px_auto] gap-2">
+                <input className="input" placeholder="12 packs of 6 per carton" value={s.label_en} onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, label_en: e.target.value } : x)))} />
+                <input className="input" dir="rtl" placeholder="12 عبوة في الكرتونة" value={s.label_ar} onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, label_ar: e.target.value } : x)))} />
+                <input className="input" type="number" min={1} max={500} step={1} aria-label="Cartons" value={s.units}
+                  onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, units: Math.floor(Number(e.target.value)) || 1 } : x)))} />
+                <input className="input" type="number" min={0} step="0.01" aria-label="Price" value={s.price} onChange={(e) => setSizes(sizes.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
+                <button type="button" className="link px-2" onClick={() => setSizes(sizes.filter((_, j) => j !== i))}>Remove</button>
+              </div>
+            ))}
           </div>
-        ))}
-        <button type="button" className="btn-outline btn-sm" onClick={() => setSizes([...sizes, { label_en: "", label_ar: "", price: 0, units: 1 }])}>+ Add option</button>
+        </div>
+        <button type="button" className="btn-outline btn-sm" onClick={() => setSizes([...sizes, { label_en: "", label_ar: "", price: 0, units: 1 }])}>Add option</button>
       </div>
-      {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="error">{error}</p>}
       <div className="flex gap-3">
         <button className="btn" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>
-        {product && <button type="button" className="ms-auto cursor-pointer text-red-700" onClick={remove}>Delete product</button>}
+        {product && <button type="button" className="link ms-auto" onClick={remove}>Delete product</button>}
       </div>
     </form>
   );

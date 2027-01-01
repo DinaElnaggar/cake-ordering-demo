@@ -36,32 +36,46 @@ export default function AccountForms({ profile, addresses }: { profile: Profile;
   }
   const remove = (id: string) => mutate((db) => { db.addresses = db.addresses.filter((a) => a.id !== id); });
 
+  const addrField = (key: keyof typeof addr, label: string, required = true) => (
+    <div className={key === "address" ? "sm:col-span-2" : ""}>
+      <label className="label" htmlFor={`addr-${key}`}>{label}</label>
+      <input id={`addr-${key}`} className="input" required={required} type={key === "phone" ? "tel" : "text"} dir={key === "phone" ? "ltr" : undefined}
+        value={addr[key]} onChange={(e) => setAddr({ ...addr, [key]: e.target.value })} />
+    </div>
+  );
+
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <form onSubmit={saveProfile} className="card h-fit space-y-3">
-        <h1 className="text-xl font-bold">{t.account}</h1>
-        {profile.email && <p className="text-sm text-stone-500">{profile.email}</p>}
-        <input className="input" placeholder={t.fullName} value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
-        <input className="input" type="tel" dir="ltr" required placeholder={t.phone} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+    <div className="grid gap-16 lg:grid-cols-2 lg:gap-24">
+      <form onSubmit={saveProfile} className="h-fit space-y-6">
+        {profile.business && <p className="text-xl font-semibold">{profile.business}</p>}
+        {profile.email && <p className="muted">{profile.email}</p>}
+        <div>
+          <label className="label" htmlFor="full_name">{t.contactPerson}</label>
+          <input id="full_name" className="input" autoComplete="name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+        </div>
+        <div>
+          <label className="label" htmlFor="profile-phone">{t.phone}</label>
+          <input id="profile-phone" className="input" type="tel" dir="ltr" required autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        </div>
         <button className="btn">{t.save}</button>
-        {msg && <p className="text-sm text-emerald-700">{msg}</p>}
+        {msg && <p role="status" className="font-medium">{msg}</p>}
       </form>
-      <div className="card space-y-3">
-        <h2 className="text-xl font-bold">{t.addresses}</h2>
+      <section>
+        <h2 className="mb-6 text-2xl">{t.addresses}</h2>
         {addresses.map((a) => (
-          <div key={a.id} className="flex items-start justify-between gap-2 rounded-lg bg-stone-50 p-3 text-sm">
-            <span><b>{a.label}</b> {a.address}, {a.city} · {a.phone}</span>
-            <button className="cursor-pointer text-red-700" onClick={() => remove(a.id)}>{t.delete}</button>
+          <div key={a.id} className="line flex items-start justify-between gap-5 border-t py-5">
+            <span>{a.label && <b className="font-semibold">{a.label}<br /></b>}{a.address}, {a.city}<br /><span dir="ltr">{a.phone}</span></span>
+            <button className="link" aria-label={`${t.delete}: ${a.label || a.address}`} onClick={() => remove(a.id)}>{t.delete}</button>
           </div>
         ))}
-        <form onSubmit={addAddress} className="grid gap-2 border-t pt-3 sm:grid-cols-2">
-          <input className="input sm:col-span-2" placeholder={t.address} required value={addr.address} onChange={(e) => setAddr({ ...addr, address: e.target.value })} />
-          <input className="input" placeholder={t.city} required value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} />
-          <input className="input" placeholder={t.phone} required value={addr.phone} onChange={(e) => setAddr({ ...addr, phone: e.target.value })} />
-          <input className="input" placeholder={t.label} value={addr.label} onChange={(e) => setAddr({ ...addr, label: e.target.value })} />
-          <button className="btn-outline">{t.addAddress}</button>
+        <form onSubmit={addAddress} className="line grid gap-5 border-t pt-8 sm:grid-cols-2">
+          {addrField("address", t.address)}
+          {addrField("city", t.city)}
+          {addrField("phone", t.phone)}
+          {addrField("label", t.label, false)}
+          <button className="btn-outline justify-self-start sm:col-span-2">{t.addAddress}</button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

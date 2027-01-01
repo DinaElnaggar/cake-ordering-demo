@@ -24,8 +24,8 @@ export default function LiveOrders() {
   }, []);
   if (!toast) return null;
   return (
-    <div role="status" className="fixed bottom-6 end-6 z-50 rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white shadow-lg">
-      🔔 New order #{toast} just arrived
+    <div role="status" className="fixed bottom-6 end-6 z-50 rounded-lg bg-brand px-6 py-4 font-medium text-white">
+      New order {toast} just arrived
     </div>
   );
 }

@@ -1,49 +1,83 @@
 "use client";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import Hero from "@/components/Hero";
+import ProductCard from "@/components/ProductCard";
 import { useApp } from "@/components/Providers";
-import { money, tr } from "@/lib/dict";
+import { photo } from "@/lib/db";
+import { tr } from "@/lib/dict";
+
+const FEATURED = [1, 5, 11, 14, 8, 20];
 
 export default function Home() {
-  const cat = useSearchParams().get("cat");
   const { lang, t, db } = useApp();
-  const shown = db.products.filter((p) => !p.is_hidden && (!cat || String(p.category_id) === cat));
+  const visible = db.products.filter((p) => !p.is_hidden);
+  const featured = visible.filter((p) => FEATURED.includes(p.id));
 
   return (
     <>
-      <section className="mb-10 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-brand-dark px-8 py-12 text-white">
-        <h1 className="text-3xl font-bold md:text-4xl">{t.tagline}</h1>
-        <p className="mt-3 max-w-xl text-white/85">{t.heroText}</p>
+      <Hero />
+
+      <section className="wrap section">
+        <h2 className="h-section max-w-2xl">{t.linesTitle}</h2>
+        <ul className="mt-14 grid grid-cols-2 gap-4 md:gap-6 lg:grid-cols-4">
+          {db.categories.map((c) => (
+            <li key={c.id}>
+              <Link href={`/products?cat=${c.id}`} className="group tile">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={visible.findLast((p) => p.category_id === c.id)?.image_url} alt="" loading="lazy" className="tint aspect-square w-full object-cover" />
+                <div className="tile-body">
+                  <h3 className="text-lg md:text-xl">{tr(c, "name", lang)}</h3>
+                  <p className="muted mt-1 mb-4">{tr(c, "text", lang)}</p>
+                  <span className="mt-auto text-brand underline underline-offset-4 group-hover:text-brand-dark">{t.learnMore}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Link href="/" className={!cat ? "btn btn-sm" : "btn-outline btn-sm"}>{t.all}</Link>
-        {db.categories.map((c) => (
-          <Link key={c.id} href={`/?cat=${c.id}`} className={cat === String(c.id) ? "btn btn-sm" : "btn-outline btn-sm"}>
-            {tr(c, "name", lang)}
-          </Link>
-        ))}
-      </div>
+      <section className="tint">
+        <div className="grid lg:grid-cols-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo("1609143739217-01b60dad1c67", 1400)} alt="" loading="lazy" className="h-80 w-full object-cover lg:h-full" />
+          <div className="section px-5 md:px-10 lg:px-16">
+            <h2 className="h-section">{t.howTitle}</h2>
+            <ol className="mt-12 max-w-xl space-y-9">
+              {t.how.map(([title, text]) => (
+                <li key={title}>
+                  <h3 className="text-xl">{title}</h3>
+                  <p className="muted mt-2">{text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((p) => {
-          const from = Math.min(...p.sizes.map((s) => s.price));
-          return (
-            <Link key={p.id} href={`/products/view?id=${p.id}`} className="card group overflow-hidden p-0 transition hover:shadow-md">
-              <div className="aspect-[4/3] overflow-hidden bg-stone-100">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.image_url ?? ""} alt={tr(p, "name", lang)} className="h-full w-full object-cover transition group-hover:scale-105" />
-              </div>
-              <div className="p-4">
-                <h2 className="font-bold">{tr(p, "name", lang)}</h2>
-                <p className="mt-1 text-sm text-stone-500">
-                  {p.stock > 0 ? <>{t.from} {money(from, lang)}</> : <span className="text-red-700">{t.unavailable}</span>}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
+      <section className="wrap section">
+        <div className="flex flex-wrap items-baseline justify-between gap-5">
+          <h2 className="h-section">{t.featured}</h2>
+          <Link href="/products" className="link">{t.viewAll}</Link>
+        </div>
+        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {featured.map((p) => <ProductCard key={p.id} p={p} />)}
+        </div>
+      </section>
+
+      <section className="wrap pb-20 md:pb-32">
+        <p className="max-w-4xl text-2xl leading-relaxed md:text-3xl md:leading-relaxed">{t.aboutShort}</p>
+        <Link href="/about" className="link mt-7 inline-block">{t.aboutMore}</Link>
+      </section>
+
+      <section className="on-brand bg-brand text-white">
+        <div className="wrap section flex flex-wrap items-end justify-between gap-10">
+          <div className="max-w-2xl">
+            <h2 className="h-section">{t.joinTitle}</h2>
+            <p className="mt-5 text-lg">{t.joinText}</p>
+          </div>
+          <Link href="/register" className="btn-light">{t.requestAccount}</Link>
+        </div>
+      </section>
     </>
   );
 }

@@ -5,7 +5,7 @@ import { errorText, getSnapshot, mutate } from "@/lib/store";
 
 export type AdminState = { error?: string; ok?: string } | undefined;
 
-const isDemoAccount = (email: string | null) => !!email?.endsWith("@sweetlayers.demo");
+const isDemoAccount = (email: string | null) => !!email?.endsWith("@mazaq.demo");
 const roleOf = (fd: FormData): Role => (fd.get("role") === "owner" ? "owner" : "staff");
 
 function adminTarget(db: Db, id: string) {
